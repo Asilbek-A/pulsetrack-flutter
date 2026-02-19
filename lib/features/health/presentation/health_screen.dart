@@ -82,7 +82,7 @@ class _CalibrationBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     // Keyingi ochilish nima?
     final milestones = [
-      (days: MetricUnlockService.kRecoveryDays, label: 'Recovery & HRV'),
+      (days: MetricUnlockService.kSleepDays, label: 'Sleep & Recovery'),
       (days: MetricUnlockService.kSleepCoachDays, label: 'Sleep Coach'),
       (days: MetricUnlockService.kHealthMonitorDays, label: 'Health Monitor'),
       (days: MetricUnlockService.kBiologicalAgeDays, label: 'Biologik Yosh'),

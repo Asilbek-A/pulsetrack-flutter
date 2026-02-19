@@ -1,7 +1,12 @@
 /// WHOOP-style progressive metric unlock system.
 ///
-/// Har bir metrika foydalanuvchi ma'lumotlari to'planishi bilan ochiladi.
-/// Kunlar soni [HealthDataProvider.daysOfData] dan olinadi.
+/// WHOOP'dagi haqiqiy ochilish tartibi:
+///   Kun 0  → HR, Calories, Steps, Activity (darhol)
+///   Kun 1  → Sleep, Recovery, Strain, HRV, RHR, Respiratory Rate
+///             (birinchi uyqudan / birinchi kundan keyin)
+///   Kun 14 → Sleep Coach, HRV Baseline (shaxsiy tavsiyalar)
+///   Kun 30 → Skin Temperature baseline, SpO2 trends, Health Monitor
+///   Kun 33 → Biological Age (WHOOP Age)
 library;
 
 class MetricUnlock {
@@ -22,30 +27,36 @@ class MetricUnlock {
 
 class MetricUnlockService {
   // ─── Unlock thresholds ────────────────────────────────────────────────────
-  /// Darhol ochiq (kun 0)
+
+  /// Darhol ochiq (kun 0) — qurilma kiyilgandan boshlab
   static const int kHeartRateDays = 0;
   static const int kCaloriesDays = 0;
   static const int kStepsDays = 0;
   static const int kActivityDays = 0;
 
-  /// 3 kundan keyin
-  static const int kRecoveryDays = 3;
-  static const int kStrainDays = 3;
-  static const int kHRVDays = 3;
-  static const int kRespiratoryRateDays = 3;
-  static const int kRHRDays = 3;
+  /// Kun 0 — qurilma kiyilgandan darhol (ma'lumot to'plana boshlaydi)
+  /// WHOOP: Strain qurilma kiyilgan zahoti hisoblana boshlaydi
+  static const int kStrainDays = 0;
 
-  /// 14 kundan keyin
+  /// Kun 1 — birinchi to'liq uyqudan KEYIN (ertalab)
+  /// WHOOP: Sleep va Recovery faqat to'liq uyqu yig'ilgach ko'rinadi
+  static const int kSleepDays = 1;
+  static const int kRecoveryDays = 1;
+  static const int kHRVDays = 1;
+  static const int kRespiratoryRateDays = 1;
+  static const int kRHRDays = 1;
+
+  /// Kun 14 — shaxsiylashtirilgan tavsiyalar uchun
   static const int kSleepCoachDays = 14;
   static const int kHRVBaselineDays = 14;
-  static const int kSleepStageDays = 14;
+  static const int kSleepStageDays = 1; // bosqichlar kun 1 da ko'rinadi
 
-  /// 30 kundan keyin
+  /// Kun 30 — uzoq muddatli baseline kerak bo'lgan ko'rsatkichlar
   static const int kSpO2Days = 30;
   static const int kTemperatureDays = 30;
   static const int kHealthMonitorDays = 30;
 
-  /// 33 kundan keyin
+  /// Kun 33 — to'liq biologik yosh tahlili
   static const int kBiologicalAgeDays = 33;
 
   // ─── Metrika ro'yxati ──────────────────────────────────────────────────────
@@ -58,23 +69,30 @@ class MetricUnlockService {
       icon: '❤️',
     ),
     MetricUnlock(
+      key: 'sleep',
+      name: 'Sleep',
+      description: 'Birinchi uyqudan keyin ochiladi',
+      requiredDays: kSleepDays,
+      icon: '😴',
+    ),
+    MetricUnlock(
       key: 'recovery',
       name: 'Recovery Score',
-      description: 'Tanangiz qanchalik tiklanganini ko\'rsatadi',
+      description: 'Birinchi uyqudan keyin tanangiz tiklanish %',
       requiredDays: kRecoveryDays,
       icon: '🔋',
     ),
     MetricUnlock(
       key: 'strain',
       name: 'Strain Score',
-      description: 'Kunlik kardiovaskular yuklanma',
+      description: 'Qurilma kiyilgandan boshlab hisoblana boshlaydi',
       requiredDays: kStrainDays,
       icon: '⚡',
     ),
     MetricUnlock(
       key: 'hrv',
       name: 'HRV',
-      description: 'Yurak urishi variabelnosti (baseline)',
+      description: 'Yurak urishi variabelnosti',
       requiredDays: kHRVDays,
       icon: '📈',
     ),
@@ -88,7 +106,7 @@ class MetricUnlockService {
     MetricUnlock(
       key: 'sleep_coach',
       name: 'Sleep Coach',
-      description: 'Shaxsiylashtirilgan uyqu tavsiyalari',
+      description: 'Shaxsiylashtirilgan uyqu tavsiyalari (14 kun)',
       requiredDays: kSleepCoachDays,
       icon: '🌙',
     ),
@@ -143,7 +161,7 @@ class MetricUnlockService {
 
   /// Kalibrlash bosqichi nomi
   static String calibrationPhase(int daysCollected) {
-    if (daysCollected < 3) return 'Boshlang\'ich bosqich';
+    if (daysCollected < 1) return 'Boshlang\'ich bosqich';
     if (daysCollected < 14) return 'Asosiy bosqich';
     if (daysCollected < 30) return 'Ilg\'or bosqich';
     if (daysCollected < 33) return 'Yakuniy bosqich';
