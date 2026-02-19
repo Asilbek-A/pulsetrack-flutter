@@ -935,6 +935,7 @@ class _TripleMetricsRow extends StatelessWidget {
             daysCollected: daysOfData,
             requiredDays: MetricUnlockService.kSleepCoachDays,
             metricName: 'Sleep',
+            metricDescription: 'Shaxsiylashtirilgan uyqu tavsiyalari 14 kunlik ma\'lumot asosida hisoblanadi. Qurilmangizni kiyib turing.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
               label: 'SLEEP',
@@ -948,11 +949,12 @@ class _TripleMetricsRow extends StatelessWidget {
               onTap: onSleepTap,
             ),
           ),
-          // Recovery – 3 kun (CENTER hero circle – bigger)
+          // Recovery – 1 kun (CENTER hero circle – bigger)
           MetricLockMini(
             daysCollected: daysOfData,
             requiredDays: MetricUnlockService.kRecoveryDays,
             metricName: 'Recovery',
+            metricDescription: 'Birinchi to\'liq uyqudan keyin Recovery ko\'rsatkichi ochiladi. HRV, RHR va uyqu asosida hisoblanadi.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
               label: 'RECOVERY',
@@ -967,11 +969,12 @@ class _TripleMetricsRow extends StatelessWidget {
               isHero: true,
             ),
           ),
-          // Strain – 3 kun (smaller side circle)
+          // Strain – 0 kun (darhol, smaller side circle)
           MetricLockMini(
             daysCollected: daysOfData,
             requiredDays: MetricUnlockService.kStrainDays,
             metricName: 'Strain',
+            metricDescription: 'Kunlik kardiovaskular yuklanma. Qurilma kiyilgandan boshlab real vaqtda hisoblanadi.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
               label: 'STRAIN',
