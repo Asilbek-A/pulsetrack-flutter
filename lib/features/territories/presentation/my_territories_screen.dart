@@ -56,9 +56,9 @@ class _MyTerritoriesScreenState extends State<MyTerritoriesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050813),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0B1020),
+        backgroundColor: const Color(0xFF10141A),
         title: const Text('MENING TERRITORIYALARIM'),
         centerTitle: true,
       ),
@@ -299,7 +299,7 @@ class _StatBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1020),
+        color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withOpacity(0.3), width: 1),
       ),

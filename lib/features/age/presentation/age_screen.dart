@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/health_data_provider.dart';
@@ -10,320 +11,418 @@ class AgeScreen extends StatefulWidget {
   State<AgeScreen> createState() => _AgeScreenState();
 }
 
-class _AgeScreenState extends State<AgeScreen> {
+class _AgeScreenState extends State<AgeScreen>
+    with SingleTickerProviderStateMixin {
   BiologicalAge? _biologicalAge;
   bool _isCalculating = false;
+  late AnimationController _animController;
+  late Animation<double> _fadeAnim;
+  late Animation<double> _scaleAnim;
 
   @override
   void initState() {
     super.initState();
+    _animController = AnimationController(
+      duration: const Duration(milliseconds: 900),
+      vsync: this,
+    );
+    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
+    _scaleAnim = Tween<double>(begin: 0.85, end: 1.0).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeOutBack),
+    );
     _calculateAge();
   }
 
-  Future<void> _calculateAge() async {
-    setState(() => _isCalculating = true);
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
 
+  Future<void> _calculateAge() async {
     final provider = Provider.of<HealthDataProvider>(context, listen: false);
-    
-    // Calculate age using provider method
+
+    // Agar yetarli ma'lumot bo'lmasa, hisoblashga urinmaymiz
+    if (!provider.hasEnoughDataForAge) {
+      setState(() => _isCalculating = false);
+      return;
+    }
+
+    setState(() => _isCalculating = true);
     await provider.calculateBiologicalAge();
-    
     setState(() {
       _biologicalAge = provider.biologicalAge;
       _isCalculating = false;
     });
+    if (_biologicalAge != null) {
+      _animController.forward();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20),
+          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           'AGE',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 1.5),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 2,
+            color: Colors.white,
+          ),
         ),
         centerTitle: true,
       ),
       body: _isCalculating
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(color: Color(0xFF00D47E)),
+                  SizedBox(height: 20),
+                  Text(
+                    'Biologik yosh hisoblanmoqda...',
+                    style: TextStyle(color: Colors.grey, fontSize: 14),
+                  ),
+                ],
+              ),
+            )
           : _biologicalAge == null
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.info_outline, size: 64, color: Colors.grey.shade600),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Ma\'lumotlar yetarli emas',
-                        style: TextStyle(color: Colors.grey.shade400, fontSize: 16),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Yosh hisoblash uchun kamida 7 kunlik ma\'lumotlar kerak',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                      ),
-                    ],
-                  ),
+              ? Consumer<HealthDataProvider>(
+                  builder: (context, provider, _) =>
+                      _buildLocked(provider),
                 )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+              : FadeTransition(
+                  opacity: _fadeAnim,
+                  child: ScaleTransition(
+                    scale: _scaleAnim,
+                    child: _buildContent(_biologicalAge!),
+                  ),
+                ),
+    );
+  }
+
+  Widget _buildLocked(HealthDataProvider provider) {
+    final days = provider.ageDataDaysCollected;
+    final required = HealthDataProvider.minDaysForAge;
+    final progress = days / required;
+
+    // Har bir bosqich uchun nima kerak
+    final steps = [
+      _AgeUnlockStep(
+        icon: Icons.watch_outlined,
+        title: 'Qurilmani ulang',
+        subtitle: 'Smartwatch yoki sensor bilan ulanib, HR ma\'lumotlari yig\'iling',
+        done: provider.isConnected,
+      ),
+      _AgeUnlockStep(
+        icon: Icons.bedtime_outlined,
+        title: '1–7 kun: Dastlabki ma\'lumotlar',
+        subtitle: 'HR, HRV va uyqu ma\'lumotlari yig\'ila boshlaydi',
+        done: days >= 7,
+      ),
+      _AgeUnlockStep(
+        icon: Icons.trending_up_outlined,
+        title: '8–21 kun: Bazaviy chiziq',
+        subtitle: 'Shaxsiy HRV bazaviy qiymat aniqlanadi',
+        done: days >= 21,
+      ),
+      _AgeUnlockStep(
+        icon: Icons.check_circle_outline,
+        title: '33-kun: Biologik yosh ochiladi!',
+        subtitle: 'WHOOP singari, 33 kunlik ma\'lumotlar asosida aniq hisob',
+        done: days >= 33,
+      ),
+    ];
+
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            const SizedBox(height: 16),
+
+            // Lock icon with glow
+            Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF161B22),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF00D47E).withOpacity(0.15),
+                    blurRadius: 30,
+                    spreadRadius: 5,
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.lock_outline_rounded,
+                size: 44,
+                color: Color(0xFF00D47E),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            const Text(
+              'BIOLOGIK YOSH',
+              style: TextStyle(
+                fontSize: 11,
+                letterSpacing: 2.5,
+                color: Colors.grey,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Ma\'lumotlar yig\'ilmoqda',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'WHOOP kabi, biologik yoshni aniq hisoblash uchun\n$required kunlik real sensor ma\'lumoti kerak.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.grey.shade500,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 32),
+
+            // Progress bar
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFF161B22),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _AgeDisplayCard(age: _biologicalAge!),
-                      const SizedBox(height: 24),
-                      _AgeFactorsCard(age: _biologicalAge!),
-                      const SizedBox(height: 24),
-                      _AgeComparisonCard(age: _biologicalAge!),
+                      Text(
+                        'Tayyorlik',
+                        style: TextStyle(
+                            fontSize: 12, color: Colors.grey.shade400),
+                      ),
+                      Text(
+                        '$days / $required kun',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF00D47E),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-    );
-  }
-}
-
-class _AgeDisplayCard extends StatelessWidget {
-  final BiologicalAge age;
-
-  const _AgeDisplayCard({required this.age});
-
-  @override
-  Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
-    final isYounger = age.ageDifference < 0;
-    final color = isYounger ? const Color(0xFF00D47E) : const Color(0xFFFF4B5C);
-
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        children: [
-          const Text(
-            'BIOLOGICAL AGE',
-            style: TextStyle(
-              fontSize: 11,
-              letterSpacing: 2,
-              color: Colors.grey,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${age.biologicalAge}',
-                style: const TextStyle(
-                  fontSize: 64,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12, left: 4),
-                child: Text(
-                  'yosh',
-                  style: TextStyle(
-                    fontSize: 20,
-                    color: Colors.grey,
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 8,
+                      backgroundColor: Colors.white.withOpacity(0.08),
+                      valueColor: const AlwaysStoppedAnimation(Color(0xFF00D47E)),
+                    ),
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  isYounger ? Icons.trending_down : Icons.trending_up,
-                  color: color,
-                  size: 16,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${age.ageDifference.abs()} yosh ${isYounger ? 'yoshroq' : 'kattaroq'}',
-                  style: TextStyle(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '${(progress * 100).toInt()}% to\'ldirildi',
+                      style: TextStyle(
+                          fontSize: 11, color: Colors.grey.shade600),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Chronological: ${age.chronologicalAge} yosh',
-            style: TextStyle(
-              color: Colors.grey.shade400,
-              fontSize: 12,
+
+            const SizedBox(height: 24),
+
+            // Steps list
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF161B22),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: steps.asMap().entries.map((e) {
+                  final idx = e.key;
+                  final step = e.value;
+                  final isLast = idx == steps.length - 1;
+                  return _UnlockStepRow(step: step, isLast: isLast);
+                }).toList(),
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
-class _AgeFactorsCard extends StatelessWidget {
-  final BiologicalAge age;
+            const SizedBox(height: 24),
 
-  const _AgeFactorsCard({required this.age});
-
-  @override
-  Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'FACTORS',
-            style: TextStyle(
-              fontSize: 11,
-              letterSpacing: 2,
-              color: Colors.grey,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ...age.factors.entries.map((entry) {
-            final impact = entry.value;
-            final isPositive = impact < 0;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+            // Tip
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF00D47E).withOpacity(0.07),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color: const Color(0xFF00D47E).withOpacity(0.2), width: 1),
+              ),
               child: Row(
                 children: [
+                  const Icon(Icons.info_outline,
+                      color: Color(0xFF00D47E), size: 18),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      entry.key,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: (isPositive ? Colors.green : Colors.red).withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${isPositive ? '-' : '+'}${impact.abs().toStringAsFixed(1)}',
+                      'Qurilmani doimo kiyib yuring — HR, HRV va uyqu ma\'lumotlari avtomatik yig\'iladi.',
                       style: TextStyle(
-                        color: isPositive ? Colors.green : Colors.red,
-                        fontWeight: FontWeight.bold,
                         fontSize: 12,
+                        color: Colors.grey.shade400,
+                        height: 1.4,
                       ),
                     ),
                   ),
                 ],
               ),
-            );
-          }),
+            ),
+            const SizedBox(height: 32),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BiologicalAge age) {
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          _HeroAgeSection(age: age),
+          const SizedBox(height: 8),
+          _ScaleBar(age: age),
+          const SizedBox(height: 24),
+          _FactorsSection(age: age),
+          const SizedBox(height: 24),
+          _WhatThisMeansSection(age: age),
+          const SizedBox(height: 32),
         ],
       ),
     );
   }
 }
 
-class _AgeComparisonCard extends StatelessWidget {
+// ─────────────────────────────────────────────────────────────────
+// HERO — katta raqam va hol
+// ─────────────────────────────────────────────────────────────────
+class _HeroAgeSection extends StatelessWidget {
   final BiologicalAge age;
-
-  const _AgeComparisonCard({required this.age});
+  const _HeroAgeSection({required this.age});
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
+    final diff = age.ageDifference;
+    final isYounger = diff < 0;
+    final color = diff == 0
+        ? Colors.amber
+        : isYounger
+            ? const Color(0xFF00D47E)
+            : const Color(0xFFFF4B5C);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'AGE SCORE',
+          // Label
+          Text(
+            'BIOLOGIK YOSH',
             style: TextStyle(
               fontSize: 11,
-              letterSpacing: 2,
-              color: Colors.grey,
+              letterSpacing: 2.5,
+              color: Colors.grey.shade500,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 120,
-            child: Stack(
-              alignment: Alignment.center,
+          const SizedBox(height: 24),
+
+          // Arc gauge + number
+          _ArcGauge(age: age, color: color),
+
+          const SizedBox(height: 28),
+
+          // Badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: color.withOpacity(0.4), width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(
-                  width: 120,
-                  height: 120,
-                  child: CircularProgressIndicator(
-                    value: age.ageScore / 100,
-                    strokeWidth: 8,
-                    backgroundColor: Colors.grey.shade800,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      age.ageScore >= 50 ? const Color(0xFF00D47E) : const Color(0xFFFF4B5C),
-                    ),
-                  ),
+                Icon(
+                  diff == 0
+                      ? Icons.remove
+                      : isYounger
+                          ? Icons.arrow_downward_rounded
+                          : Icons.arrow_upward_rounded,
+                  color: color,
+                  size: 16,
                 ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      age.ageScore.toStringAsFixed(0),
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      '/ 100',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey.shade400,
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: 6),
+                Text(
+                  diff == 0
+                      ? 'Yoshingizga mos'
+                      : '${diff.abs()} yosh ${isYounger ? "yoshroq" : "kattaroq"}',
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    letterSpacing: 0.3,
+                  ),
                 ),
               ],
             ),
           ),
+
           const SizedBox(height: 16),
-          Text(
-            age.ageStatus,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+
+          // Chronological
+          RichText(
+            text: TextSpan(
+              style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+              children: [
+                const TextSpan(text: 'Haqiqiy yosh: '),
+                TextSpan(
+                  text: '${age.chronologicalAge}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const TextSpan(text: '  •  Biologik: '),
+                TextSpan(
+                  text: '${age.biologicalAge}',
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -332,3 +431,659 @@ class _AgeComparisonCard extends StatelessWidget {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────
+// ARC GAUGE
+// ─────────────────────────────────────────────────────────────────
+class _ArcGauge extends StatelessWidget {
+  final BiologicalAge age;
+  final Color color;
+  const _ArcGauge({required this.age, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final score = age.ageScore / 100.0;
+    return SizedBox(
+      width: 200,
+      height: 200,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: const Size(200, 200),
+            painter: _ArcPainter(progress: score, color: color),
+          ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${age.biologicalAge}',
+                style: const TextStyle(
+                  fontSize: 72,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  height: 1.0,
+                ),
+              ),
+              Text(
+                'YOSH',
+                style: TextStyle(
+                  fontSize: 12,
+                  letterSpacing: 2,
+                  color: Colors.grey.shade500,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArcPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  const _ArcPainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 12;
+    const startAngle = math.pi * 0.75;
+    const sweepMax = math.pi * 1.5;
+
+    // Background arc
+    final bgPaint = Paint()
+      ..color = Colors.white.withOpacity(0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      sweepMax,
+      false,
+      bgPaint,
+    );
+
+    // Progress arc
+    final fgPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      sweepMax * progress,
+      false,
+      fgPaint,
+    );
+
+    // Glow dot at end
+    final angle = startAngle + sweepMax * progress;
+    final dotX = center.dx + radius * math.cos(angle);
+    final dotY = center.dy + radius * math.sin(angle);
+    final glowPaint = Paint()
+      ..color = color.withOpacity(0.5)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawCircle(Offset(dotX, dotY), 8, glowPaint);
+    final dotPaint = Paint()..color = color;
+    canvas.drawCircle(Offset(dotX, dotY), 5, dotPaint);
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// SCALE BAR — 20 dan 80 gacha chiziq
+// ─────────────────────────────────────────────────────────────────
+class _ScaleBar extends StatelessWidget {
+  final BiologicalAge age;
+  const _ScaleBar({required this.age});
+
+  @override
+  Widget build(BuildContext context) {
+    const minAge = 18.0;
+    const maxAge = 80.0;
+    final bioPos = ((age.biologicalAge - minAge) / (maxAge - minAge)).clamp(0.0, 1.0);
+    final chroPos = ((age.chronologicalAge - minAge) / (maxAge - minAge)).clamp(0.0, 1.0);
+    final isYounger = age.ageDifference < 0;
+    final color = age.ageDifference == 0
+        ? Colors.amber
+        : isYounger
+            ? const Color(0xFF00D47E)
+            : const Color(0xFFFF4B5C);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF161B22),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'YOŞ SHKALASI',
+              style: TextStyle(
+                fontSize: 10,
+                letterSpacing: 2,
+                color: Colors.grey.shade500,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 20),
+            LayoutBuilder(builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              return Column(
+                children: [
+                  SizedBox(
+                    height: 40,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Track
+                        Positioned(
+                          top: 18,
+                          left: 0,
+                          right: 0,
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        // Filled portion between min and bio
+                        Positioned(
+                          top: 18,
+                          left: 0,
+                          width: w * bioPos,
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: color.withOpacity(0.4),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        // Chronological marker
+                        Positioned(
+                          top: 6,
+                          left: (w * chroPos - 1).clamp(0.0, w - 2),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 2,
+                                height: 12,
+                                color: Colors.white.withOpacity(0.4),
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                width: 2,
+                                height: 12,
+                                color: Colors.white.withOpacity(0.4),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Biological age dot
+                        Positioned(
+                          top: 10,
+                          left: (w * bioPos - 10).clamp(0.0, w - 20),
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: color.withOpacity(0.5),
+                                  blurRadius: 8,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('${minAge.toInt()}',
+                          style: TextStyle(
+                              fontSize: 10, color: Colors.grey.shade600)),
+                      Text('${maxAge.toInt()}',
+                          style: TextStyle(
+                              fontSize: 10, color: Colors.grey.shade600)),
+                    ],
+                  ),
+                ],
+              );
+            }),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _ScaleLegend(
+                    color: color,
+                    label: 'Biologik: ${age.biologicalAge}'),
+                const SizedBox(width: 20),
+                _ScaleLegend(
+                    color: Colors.white.withOpacity(0.4),
+                    label: 'Haqiqiy: ${age.chronologicalAge}',
+                    isDash: true),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScaleLegend extends StatelessWidget {
+  final Color color;
+  final String label;
+  final bool isDash;
+  const _ScaleLegend(
+      {required this.color, required this.label, this.isDash = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        isDash
+            ? Row(
+                children: [
+                  Container(width: 6, height: 2, color: color),
+                  const SizedBox(width: 2),
+                  Container(width: 6, height: 2, color: color),
+                ],
+              )
+            : Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+        const SizedBox(width: 6),
+        Text(label,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade400)),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// FACTORS SECTION
+// ─────────────────────────────────────────────────────────────────
+class _FactorsSection extends StatelessWidget {
+  final BiologicalAge age;
+  const _FactorsSection({required this.age});
+
+  static const _factorMeta = <String, Map<String, dynamic>>{
+    'HRV':              {'label': 'HRV — Yurak variabelligi (33-kun avg)', 'icon': Icons.favorite_border},
+    'RestingHR':        {'label': 'Dam olish yurak urishi (33-kun avg)', 'icon': Icons.monitor_heart_outlined},
+    'Recovery':         {'label': 'Tiklanish skori (33-kun avg)', 'icon': Icons.battery_charging_full},
+    'SleepDuration':    {'label': 'Uyqu davomiyligi (33-kun avg)', 'icon': Icons.bedtime_outlined},
+    'SleepQuality':     {'label': 'Uyqu sifati / efficiency (33-kun)', 'icon': Icons.nights_stay_outlined},
+    'RestorativeSleep': {'label': 'Deep + REM uyqu (33-kun avg)', 'icon': Icons.self_improvement},
+    'DailySteps':       {'label': 'Kunlik qadam (33-kun avg)', 'icon': Icons.directions_walk},
+    'ActiveMinutes':    {'label': 'Faol daqiqalar (33-kun avg)', 'icon': Icons.directions_run},
+    'CardioZone1_3':    {'label': 'Kardio zona 1-3 (33-kun avg)', 'icon': Icons.speed},
+    'IntenseZone4_5':   {'label': 'Intensiv zona 4-5 (33-kun avg)', 'icon': Icons.local_fire_department},
+    'Strain':           {'label': 'Strain skori (33-kun avg)', 'icon': Icons.fitness_center},
+    'BMI':              {'label': 'BMI — Tana massasi indeksi', 'icon': Icons.accessibility_new},
+    'VO2Max':           {'label': 'VO₂ Max — Aerob quvvat', 'icon': Icons.air},
+    'LeanMass':         {'label': 'Yog\'siz tana massasi %', 'icon': Icons.person_outline},
+    'SpO2':             {'label': 'Qon kislorodi SpO₂ (33-kun avg)', 'icon': Icons.water_drop_outlined},
+    'RespiratoryRate':  {'label': 'Nafas tezligi (33-kun avg)', 'icon': Icons.wind_power},
+    'Stress':           {'label': 'Stress darajasi (33-kun avg)', 'icon': Icons.psychology_outlined},
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (age.factors.isEmpty) return const SizedBox();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'FAKTORLAR',
+            style: TextStyle(
+              fontSize: 10,
+              letterSpacing: 2,
+              color: Colors.grey.shade500,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF161B22),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: age.factors.entries.toList().asMap().entries.map((e) {
+                final idx = e.key;
+                final entry = e.value;
+                final isLast = idx == age.factors.length - 1;
+                return _FactorRow(
+                  key: ValueKey(entry.key),
+                  factorKey: entry.key,
+                  impact: entry.value,
+                  isLast: isLast,
+                  meta: _factorMeta[entry.key] ?? {'label': entry.key, 'icon': Icons.circle_outlined},
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FactorRow extends StatelessWidget {
+  final String factorKey;
+  final double impact;
+  final bool isLast;
+  final Map<String, dynamic> meta;
+
+  const _FactorRow({
+    super.key,
+    required this.factorKey,
+    required this.impact,
+    required this.isLast,
+    required this.meta,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isGood = impact < 0;
+    final color = impact == 0
+        ? Colors.amber
+        : isGood
+            ? const Color(0xFF00D47E)
+            : const Color(0xFFFF4B5C);
+    final barWidth = (impact.abs() / 2.0).clamp(0.0, 1.0);
+
+    return Container(
+      decoration: BoxDecoration(
+        border: isLast
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: Colors.white.withOpacity(0.06),
+                  width: 1,
+                ),
+              ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          // Icon
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(meta['icon'] as IconData, color: color, size: 18),
+          ),
+          const SizedBox(width: 12),
+          // Label + bar
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  meta['label'] as String,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                LayoutBuilder(builder: (ctx, constraints) {
+                  return Stack(
+                    children: [
+                      Container(
+                        height: 4,
+                        width: constraints.maxWidth,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.07),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      Container(
+                        height: 4,
+                        width: constraints.maxWidth * barWidth,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Impact badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              impact == 0
+                  ? '—'
+                  : '${isGood ? "-" : "+"}${impact.abs().toStringAsFixed(1)}y',
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// UNLOCK STEP MODELS & ROW
+// ─────────────────────────────────────────────────────────────────
+class _AgeUnlockStep {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool done;
+  const _AgeUnlockStep({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.done,
+  });
+}
+
+class _UnlockStepRow extends StatelessWidget {
+  final _AgeUnlockStep step;
+  final bool isLast;
+  const _UnlockStepRow({required this.step, required this.isLast});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = step.done ? const Color(0xFF00D47E) : Colors.grey.shade700;
+    return Container(
+      decoration: BoxDecoration(
+        border: isLast
+            ? null
+            : Border(
+                bottom: BorderSide(
+                    color: Colors.white.withOpacity(0.06), width: 1)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              step.done ? Icons.check_rounded : step.icon,
+              color: color,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  step.title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: step.done ? Colors.white : Colors.grey.shade400,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  step.subtitle,
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
+              ],
+            ),
+          ),
+          if (step.done)
+            const Icon(Icons.check_circle_rounded,
+                color: Color(0xFF00D47E), size: 18),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// WHAT THIS MEANS SECTION
+// ─────────────────────────────────────────────────────────────────
+class _WhatThisMeansSection extends StatelessWidget {
+  final BiologicalAge age;
+  const _WhatThisMeansSection({required this.age});
+
+  @override
+  Widget build(BuildContext context) {
+    final diff = age.ageDifference;
+    final isYounger = diff < 0;
+
+    String title;
+    String description;
+    IconData icon;
+    Color color;
+
+    if (diff <= -3) {
+      title = 'Ajoyib natija! 🏆';
+      description =
+          'Siz haqiqiy yoshingizdan ancha yoshroq ko\'rinasiz. Sog\'lom turmush tarzi, yaxshi uyqu va faol hayot bunga sabab.';
+      icon = Icons.emoji_events_outlined;
+      color = const Color(0xFF00D47E);
+    } else if (diff < 0) {
+      title = 'Yaxshi natija';
+      description =
+          'Biologik yoshingiz haqiqiy yoshingizdan biroz past. Davom eting — kichik yaxshilanishlar katta farq qiladi.';
+      icon = Icons.thumb_up_outlined;
+      color = const Color(0xFF00D47E);
+    } else if (diff == 0) {
+      title = 'Yoshingizga mos';
+      description =
+          'Sog\'ligingiz yoshingizga mos keladi. Muntazam harakat va yaxshi uyqu orzuingizga erishishga yordam beradi.';
+      icon = Icons.balance_outlined;
+      color = Colors.amber;
+    } else if (diff <= 3) {
+      title = 'Yaxshilash mumkin';
+      description =
+          'Biologik yoshingiz biroz yuqori. Uyqu sifati, HRV va faollikni yaxshilash orqali buni o\'zgartirishingiz mumkin.';
+      icon = Icons.trending_up_outlined;
+      color = const Color(0xFFFF9800);
+    } else {
+      title = 'E\'tibor kerak';
+      description =
+          'Biologik yoshingiz haqiqiy yoshingizdan ancha yuqori. Uyqu, harakat va dam olishga ko\'proq e\'tibor bering.';
+      icon = Icons.warning_amber_outlined;
+      color = const Color(0xFFFF4B5C);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF161B22),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.2), width: 1),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    description,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade400,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

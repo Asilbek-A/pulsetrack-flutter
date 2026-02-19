@@ -37,9 +37,9 @@ class _DeviceScreenState extends State<DeviceScreen> {
     return ChangeNotifierProvider.value(
       value: HealthDataProvider(),
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: const Color(0xFF000000),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF0D1117),
+          backgroundColor: const Color(0xFF000000),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => Navigator.pop(context),
@@ -129,8 +129,8 @@ class _ConnectionStatusCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: provider.isConnected
-              ? [const Color(0xFF1A472A), const Color(0xFF0D1117)]
-              : [const Color(0xFF1C2128), const Color(0xFF0D1117)],
+              ? [const Color(0xFF1A472A), const Color(0xFF000000)]
+              : [const Color(0xFF10141A), const Color(0xFF000000)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -206,7 +206,7 @@ class _LiveHRCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C2128),
+        color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -350,7 +350,7 @@ class _ConnectedDeviceInfo extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF1C2128),
+              color: const Color(0xFF10141A),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -423,7 +423,7 @@ class _ConnectedDeviceInfo extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF1C2128),
+                color: const Color(0xFF10141A),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: provider.hrHistory.isEmpty
@@ -441,7 +441,7 @@ class _ConnectedDeviceInfo extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF1C2128),
+              color: const Color(0xFF10141A),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -763,7 +763,7 @@ class _ScanSectionState extends State<_ScanSection> {
                       Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1C2128),
+                          color: const Color(0xFF10141A),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Icon(
@@ -944,7 +944,7 @@ class _ScanSectionState extends State<_ScanSection> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2128),
+        backgroundColor: const Color(0xFF10141A),
         title: const Row(
           children: [
             Icon(Icons.qr_code, color: Color(0xFF00E0FF)),
@@ -964,7 +964,7 @@ class _ScanSectionState extends State<_ScanSection> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF0D1117),
+                color: const Color(0xFF000000),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -1010,7 +1010,7 @@ class _ScanSectionState extends State<_ScanSection> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2128),
+        backgroundColor: const Color(0xFF10141A),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1073,7 +1073,7 @@ class _SupportedDeviceChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C2128),
+        color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -1107,7 +1107,7 @@ class _DeviceListItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: isHighlighted 
             ? const Color(0xFF00E0FF).withOpacity(0.1) 
-            : const Color(0xFF1C2128),
+            : const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isHighlighted 

@@ -176,7 +176,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
         });
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0B0F14),
+          backgroundColor: const Color(0xFF000000),
           appBar: _buildAppBar(),
           body: sleepSession == null
               ? _buildNoDataView()
@@ -205,6 +205,17 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                     sleepStress: sleepStress.toDouble(),
                   ),
                       _buildInfoBox(),
+                      // Sleep Coach – unlocks at 14 days (WHOOP behaviour)
+                      if (healthData.isSleepCoachUnlocked)
+                        _buildSleepCoachCard(
+                          healthData: healthData,
+                          sleepPerformance: sleepPerformance,
+                          hoursOfSleep: hoursOfSleep,
+                          sleepNeeded: sleepNeeded,
+                          deepPct: deepPct,
+                          remPct: remPct,
+                          sleepEfficiency: sleepEfficiency,
+                        ),
                       _buildLastNightHeader(),
                       _HoursOfSleepCard(
                         hours: hoursOfSleep,
@@ -310,6 +321,150 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
     );
   }
   
+  Widget _buildSleepCoachCard({
+    required HealthDataProvider healthData,
+    required int sleepPerformance,
+    required double hoursOfSleep,
+    required double sleepNeeded,
+    required int deepPct,
+    required int remPct,
+    required int sleepEfficiency,
+  }) {
+    // WHOOP-style Sleep Coach: personalised recommendation based on collected data
+    final sleepDebt = (sleepNeeded - hoursOfSleep).clamp(0.0, 4.0);
+    final restorativePct = deepPct + remPct;
+
+    // Build recommendation text exactly like WHOOP
+    String recommendation;
+    String recommendationSub;
+    Color coachColor;
+
+    if (sleepPerformance >= 85) {
+      coachColor = const Color(0xFF00D47E);
+      recommendation = 'Great sleep! 😴';
+      recommendationSub =
+          'You got ${hoursOfSleep.toStringAsFixed(1)}h of sleep with '
+          '${restorativePct}% restorative stages. Keep it up!';
+    } else if (sleepPerformance >= 70) {
+      coachColor = const Color(0xFFFFAA00);
+      recommendation = 'Adequate sleep';
+      recommendationSub = sleepDebt > 0.5
+          ? 'You\'re ${sleepDebt.toStringAsFixed(1)}h short of your sleep need. '
+              'Try to get to bed ${(sleepDebt * 60).round()} min earlier tonight.'
+          : 'Sleep efficiency is ${sleepEfficiency}%. Limit screen time '
+              'before bed to improve deep sleep.';
+    } else {
+      coachColor = const Color(0xFFEF4444);
+      recommendation = 'Sleep debt building';
+      recommendationSub = sleepDebt > 1.0
+          ? 'You need ${sleepDebt.toStringAsFixed(1)}h more sleep to recover. '
+              'Prioritise sleep tonight — your recovery depends on it.'
+          : 'Low restorative sleep (${restorativePct}%). '
+              'Avoid alcohol and caffeine after 2PM for better deep sleep.';
+    }
+
+    // Suggest target bedtime (if wakeTime is today)
+    final lastSession = healthData.lastSleepSession;
+    String bedtimeTip = '';
+    if (lastSession != null) {
+      final wakeHour = lastSession.wakeTime.hour;
+      final suggestedBed =
+          lastSession.wakeTime.subtract(Duration(hours: sleepNeeded.round()));
+      bedtimeTip =
+          'Suggested bedtime: ${suggestedBed.hour.toString().padLeft(2, '0')}:${suggestedBed.minute.toString().padLeft(2, '0')}';
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF161B22),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: coachColor.withOpacity(0.35), width: 1),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.auto_awesome, color: coachColor, size: 16),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'SLEEP COACH',
+                    style: TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 1.6,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 4,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: coachColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          recommendation,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: coachColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          recommendationSub,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade400,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (bedtimeTip.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Divider(color: Color(0xFF262D37), height: 1),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(Icons.bedtime_outlined,
+                        color: Colors.grey.shade500, size: 16),
+                    const SizedBox(width: 8),
+                    Text(
+                      bedtimeTip,
+                      style: TextStyle(
+                          fontSize: 13, color: Colors.grey.shade400),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildNoDataView() {
     return Center(
       child: Padding(
@@ -428,7 +583,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
     );
   }
 
-  Widget _divider() => const Divider(color: Color(0xFF1C2129), height: 1);
+  Widget _divider() => const Divider(color: Color(0xFF1A1A1A), height: 1);
 
   String? _status(int val) {
     if (val >= 85) return 'optimal';
@@ -509,7 +664,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                   title: 'HOURS SLEPT',
                   value: hoursOfSleep.toStringAsFixed(1),
                   unit: 'h',
-                  icon: Icons.nightlight_round,
+                  icon: Icons.nightlight_round_outlined,
                   iconColor: const Color(0xFF5B9BD5),
                   onTap: () {
                     Navigator.push(
@@ -531,7 +686,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                   title: 'SLEEP NEEDED',
                   value: sleepNeeded.toStringAsFixed(1),
                   unit: 'h',
-                  icon: Icons.bedtime,
+                  icon: Icons.bedtime_outlined,
                   iconColor: const Color(0xFF22D3EE),
                   onTap: () {
                     Navigator.push(
@@ -557,7 +712,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                   title: 'EFFICIENCY',
                   value: sleepEfficiency.toStringAsFixed(0),
                   unit: '%',
-                  icon: Icons.speed,
+                  icon: Icons.speed_rounded,
                   iconColor: const Color(0xFF10B981),
                   onTap: () {
                     Navigator.push(
@@ -579,7 +734,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                   title: 'SLEEP STRESS',
                   value: sleepStress.toStringAsFixed(0),
                   unit: '%',
-                  icon: Icons.bolt,
+                  icon: Icons.bolt_rounded,
                   iconColor: const Color(0xFFF59E0B),
                   onTap: () {
                     Navigator.push(
@@ -608,8 +763,8 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFF10141A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF5B6AD0), width: 1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF5B9BD5).withOpacity(0.3), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -828,72 +983,87 @@ class _SleepPerformanceRing extends StatelessWidget {
   final int score;
   const _SleepPerformanceRing({required this.score});
 
+  Color _getProgressColor() {
+    if (score >= 85) return const Color(0xFF00D47E);
+    if (score >= 70) return const Color(0xFF5B9BD5);
+    if (score >= 50) return const Color(0xFFFFAA00);
+    return const Color(0xFFEF4444);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final color = _getProgressColor();
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 32),
+      padding: const EdgeInsets.symmetric(vertical: 28),
       child: Center(
         child: SizedBox(
-          width: 200,
-          height: 200,
+          width: 210,
+          height: 210,
           child: Stack(
             fit: StackFit.expand,
             children: [
+              // Glow behind the ring
+              CustomPaint(
+                painter: _SleepGlowPainter(
+                  progress: score / 100,
+                  color: color,
+                  strokeWidth: 10,
+                ),
+              ),
               // Background circle (to'liq doira)
               CustomPaint(
                 painter: _FullCirclePainter(
                   progress: score / 100,
-                  bgColor: const Color(0xFF1C2129),
-                  progressColor: const Color(0xFF7B8A98),
-                  strokeWidth: 8,
+                  bgColor: const Color(0xFF1A1A1A),
+                  progressColor: color,
+                  strokeWidth: 10,
                 ),
               ),
               Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'WHOOP',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade500,
-                        letterSpacing: 6,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
                     RichText(
                       text: TextSpan(
                         children: [
                           TextSpan(
                             text: '$score',
                             style: const TextStyle(
-                              fontSize: 56,
-                              fontWeight: FontWeight.w300,
+                              fontSize: 54,
+                              fontWeight: FontWeight.w200,
                               color: Colors.white,
                               height: 1,
+                              letterSpacing: -2,
                             ),
                           ),
                           const TextSpan(
                             text: '%',
                             style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w300,
-                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w200,
+                              color: Colors.white70,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'SLEEP\nPERFORMANCE',
-                      textAlign: TextAlign.center,
+                    const SizedBox(height: 6),
+                    Text(
+                      'SLEEP',
                       style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.grey,
+                        fontSize: 11,
+                        color: color,
+                        letterSpacing: 2.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'PERFORMANCE',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade600,
                         letterSpacing: 2,
-                        height: 1.3,
                       ),
                     ),
                   ],
@@ -930,44 +1100,66 @@ class _SleepMetricCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: const Color(0xFF10141A),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1F2A), width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: iconColor, size: 20),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: iconColor.withOpacity(0.12),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 16),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontSize: 11, color: Colors.grey, letterSpacing: 1.2),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey,
+                      letterSpacing: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                Icon(Icons.chevron_right, size: 16, color: Colors.grey.shade700),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
                 Flexible(
                   child: Text(
                     value,
-                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w300),
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w300,
+                      color: Colors.white,
+                      letterSpacing: -0.5,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 6),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    unit,
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                const SizedBox(width: 4),
+                Text(
+                  unit,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade500,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -1029,6 +1221,49 @@ class _FullCirclePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+// Subtle glow behind the sleep performance ring
+class _SleepGlowPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final double strokeWidth;
+
+  _SleepGlowPainter({
+    required this.progress,
+    required this.color,
+    required this.strokeWidth,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width / 2) - strokeWidth;
+
+    final glowPaint = Paint()
+      ..color = color.withOpacity(0.15)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth + 12
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+
+    const startAngle = -math.pi / 2;
+    final sweepAngle = 2 * math.pi * progress;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      sweepAngle,
+      false,
+      glowPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SleepGlowPainter old) =>
+      old.progress != progress || old.color != color;
 }
 
 // ===== METRIC TILE =====
@@ -1094,7 +1329,7 @@ class _StatusBars extends StatelessWidget {
       width: active ? 20 : 14,
       height: 5,
       decoration: BoxDecoration(
-        color: active ? color : const Color(0xFF1C2129),
+        color: active ? color : const Color(0xFF1A1A1A),
         borderRadius: BorderRadius.circular(2),
       ),
     );
@@ -1237,7 +1472,7 @@ class _HoursOfSleepCard extends StatelessWidget {
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1C2129),
+                      color: const Color(0xFF1A1A1A),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -1262,7 +1497,7 @@ class _HoursOfSleepCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0B0F14),
+                  color: const Color(0xFF000000),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
@@ -1341,7 +1576,7 @@ class _LastNightHRChart extends StatelessWidget {
         height: 250,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFF0B0F14),
+          color: const Color(0xFF000000),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Center(
@@ -1357,7 +1592,7 @@ class _LastNightHRChart extends StatelessWidget {
       height: 250,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B0F14),
+        color: const Color(0xFF000000),
         borderRadius: BorderRadius.circular(12),
       ),
       child: LineChart(
@@ -1366,7 +1601,7 @@ class _LastNightHRChart extends StatelessWidget {
             show: true,
             drawVerticalLine: false,
             horizontalInterval: 20,
-            getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+            getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
           ),
           titlesData: FlTitlesData(
             show: true,
@@ -1499,7 +1734,7 @@ class _HRLineChart extends StatelessWidget {
         height: 200,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFF0B0F14),
+          color: const Color(0xFF000000),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Center(
@@ -1518,7 +1753,7 @@ class _HRLineChart extends StatelessWidget {
           show: true,
           drawVerticalLine: false,
           horizontalInterval: 20,
-          getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+          getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
           show: true,
@@ -1638,7 +1873,17 @@ class _SleepStagesCard extends StatelessWidget {
               height: 22,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.grey.shade600, width: 2),
+                color: color.withOpacity(0.2),
+              ),
+              child: Center(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -1659,7 +1904,7 @@ class _SleepStagesCard extends StatelessWidget {
                   Container(
                     height: 7,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1C2129),
+                      color: const Color(0xFF1A1A1A),
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -1727,7 +1972,7 @@ class _SleepStagesCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C2129),
+                  color: const Color(0xFF1A1A1A),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -1788,7 +2033,7 @@ class _SleepStagesCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0B0F14),
+                  color: const Color(0xFF000000),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
@@ -1803,7 +2048,7 @@ class _SleepStagesCard extends StatelessWidget {
                       'Chuqur uyqu tanani tiklaydigan eng muhim bosqich. Muskullar va to\'qimalar tiklanadi.',
                       style: TextStyle(fontSize: 13, color: Colors.grey.shade400, height: 1.5),
                     ),
-                    const Divider(color: Color(0xFF1C2129), height: 24),
+                    const Divider(color: Color(0xFF1A1A1A), height: 24),
                     const Text(
                       'REM SLEEP',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
@@ -1915,7 +2160,7 @@ class _HoursVsNeededCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF0B0F14),
+              color: const Color(0xFF000000),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
@@ -1947,7 +2192,7 @@ class _HoursVsNeededCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
             value: (current / max).clamp(0, 1),
-            backgroundColor: const Color(0xFF1C2129),
+            backgroundColor: const Color(0xFF1A1A1A),
             valueColor: AlwaysStoppedAnimation(color),
             minHeight: 8,
           ),
@@ -2037,12 +2282,18 @@ class _SleepEfficiencyCard extends StatelessWidget {
           const SizedBox(height: 16),
           _TimelineBar(asleep: asleep, awake: awake),
           const SizedBox(height: 16),
-          const Divider(color: Color(0xFF1C2129)),
+          const Divider(color: Color(0xFF1A1A1A)),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                Container(width: 14, height: 14, color: const Color(0xFF1C2129)),
+                Container(
+                  width: 14, height: 14,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade700,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
                 const SizedBox(width: 8),
                 const Text('WAKE EVENTS', style: TextStyle(fontSize: 12, letterSpacing: 0.5)),
                 const Spacer(),
@@ -2079,7 +2330,7 @@ class _TimelineBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(4),
           child: Container(
             height: 12,
-            decoration: const BoxDecoration(color: Color(0xFF1C2129)),
+            decoration: const BoxDecoration(color: Color(0xFF1A1A1A)),
             child: Row(
               children: [
                 Expanded(
@@ -2088,7 +2339,7 @@ class _TimelineBar extends StatelessWidget {
                 ),
                 Expanded(
                   flex: ((1 - asleepPct) * 100).round(),
-                  child: Container(color: const Color(0xFF1C2129)),
+                  child: Container(color: const Color(0xFF1A1A1A)),
                 ),
               ],
             ),
@@ -2143,12 +2394,18 @@ class _SleepStressCard extends StatelessWidget {
           const SizedBox(height: 16),
           SizedBox(height: 100, child: _StressLineChart()),
           const SizedBox(height: 16),
-          _StressRow('HIGH', 0, highHours, const Color(0xFFF5A623)),
-          _StressRow('MEDIUM', 1, mediumHours, const Color(0xFF2ECC71)),
-          _StressRow('LOW', 99, lowHours, const Color(0xFF5B9BD5)),
+          _StressRow('HIGH', _pct(highHours), highHours, const Color(0xFFF5A623)),
+          _StressRow('MEDIUM', _pct(mediumHours), mediumHours, const Color(0xFF2ECC71)),
+          _StressRow('LOW', _pct(lowHours), lowHours, const Color(0xFF5B9BD5)),
         ],
       ),
     );
+  }
+
+  int _pct(double hours) {
+    final total = highHours + mediumHours + lowHours;
+    if (total <= 0) return 0;
+    return ((hours / total) * 100).round();
   }
 
   Widget _StressRow(String label, int pct, double hours, Color color) {
@@ -2158,6 +2415,12 @@ class _SleepStressCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+              ),
+              const SizedBox(width: 8),
               Text(label, style: const TextStyle(fontSize: 11, letterSpacing: 0.5)),
               const SizedBox(width: 8),
               Text('$pct%', style: TextStyle(fontSize: 11, color: color)),
@@ -2170,7 +2433,7 @@ class _SleepStressCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
               value: pct / 100,
-              backgroundColor: const Color(0xFF1C2129),
+              backgroundColor: const Color(0xFF1A1A1A),
               valueColor: AlwaysStoppedAnimation(color),
               minHeight: 6,
             ),
@@ -2204,7 +2467,7 @@ class _StressLineChart extends StatelessWidget {
             height: 200,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF0B0F14),
+              color: const Color(0xFF000000),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
@@ -2227,8 +2490,8 @@ class _StressLineChart extends StatelessWidget {
           drawVerticalLine: true,
           horizontalInterval: 1,
           verticalInterval: 25,
-          getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
-          getDrawingVerticalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+          getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
+          getDrawingVerticalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
           show: true,
@@ -2404,7 +2667,7 @@ class _WeeklyBarChartState extends State<_WeeklyBarChart> {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: widget.maxY / 4,
-                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: widget.data.asMap().entries.map((e) {
@@ -2417,7 +2680,7 @@ class _WeeklyBarChartState extends State<_WeeklyBarChart> {
                         toY: e.value > 0 ? e.value : 0.1,
                         color: isTouched 
                             ? widget.barColor.withOpacity(0.8)
-                            : (isLast ? widget.barColor : const Color(0xFF1C2129)),
+                            : (isLast ? widget.barColor : const Color(0xFF1A1A1A)),
                         width: isTouched ? 28 : 24,
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                       ),
@@ -2602,7 +2865,7 @@ class _WeeklyDualPointChartState extends State<_WeeklyDualPointChart> {
           show: true,
           drawVerticalLine: false,
           horizontalInterval: 2.5,
-          getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+          getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         barGroups: List.generate(7, (i) {
@@ -2613,7 +2876,7 @@ class _WeeklyDualPointChartState extends State<_WeeklyDualPointChart> {
             barRods: [
               BarChartRodData(
                 toY: widget.hoursNeeded[i] > 0 ? widget.hoursNeeded[i] : 0.1,
-                color: isLast ? Colors.transparent : (isTouched ? const Color(0xFF2C3440) : const Color(0xFF1C2129)),
+                color: isLast ? Colors.transparent : (isTouched ? const Color(0xFF2C3440) : const Color(0xFF1A1A1A)),
                 width: isTouched ? 32 : 28,
                 borderRadius: BorderRadius.circular(0),
                 rodStackItems: isLast ? [
@@ -2756,7 +3019,7 @@ class _WeeklyStackedBarChartState extends State<_WeeklyStackedBarChart> {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: 1.25,
-                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: List.generate(7, (i) {
@@ -2768,7 +3031,7 @@ class _WeeklyStackedBarChartState extends State<_WeeklyStackedBarChart> {
                     barRods: [
                       BarChartRodData(
                         toY: total > 0 ? total : 0.1,
-                        color: isTouched ? const Color(0xFF2C3440) : const Color(0xFF1C2129),
+                        color: isTouched ? const Color(0xFF2C3440) : const Color(0xFF1A1A1A),
                         width: isTouched ? 28 : 24,
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                         rodStackItems: isLast ? [
@@ -2864,7 +3127,7 @@ class _TimeInBedChart extends StatelessWidget {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: 6,
-                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: List.generate(7, (i) {
@@ -2876,7 +3139,7 @@ class _TimeInBedChart extends StatelessWidget {
                       BarChartRodData(
                         toY: isLast ? 9 : 0.1,
                         fromY: isLast ? 1 : 0,
-                        color: isLast ? const Color(0xFF5B9BD5) : const Color(0xFF1C2129),
+                        color: isLast ? const Color(0xFF5B9BD5) : const Color(0xFF1A1A1A),
                         width: 24,
                         borderRadius: BorderRadius.circular(4),
                       ),
@@ -2946,7 +3209,7 @@ class _WeeklyStressChart extends StatelessWidget {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: 0.25,
-                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: List.generate(7, (i) {
@@ -2956,7 +3219,7 @@ class _WeeklyStressChart extends StatelessWidget {
                     barRods: [
                       BarChartRodData(
                         toY: isLast ? 0.05 : 0.01,
-                        color: isLast ? const Color(0xFF2ECC71) : const Color(0xFF1C2129),
+                        color: isLast ? const Color(0xFF2ECC71) : const Color(0xFF1A1A1A),
                         width: 24,
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                       ),
@@ -3031,8 +3294,8 @@ class _Card extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: const Color(0xFF10141A),
-          borderRadius: BorderRadius.circular(12),
-          border: onTap != null ? Border.all(color: const Color(0xFF1C2129), width: 1) : null,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1F2A), width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3105,7 +3368,7 @@ class _HoursVsNeededDetail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF1C2129),
+            color: const Color(0xFF1A1A1A),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
@@ -3117,7 +3380,7 @@ class _HoursVsNeededDetail extends StatelessWidget {
                   Container(
                     height: 8,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0B0F14),
+                      color: const Color(0xFF000000),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -3155,15 +3418,15 @@ class _HoursVsNeededDetail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF0B0F14),
+            color: const Color(0xFF000000),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Column(
             children: [
               _DetailRow('Healthy Minimum', _fmt(healthyMin)),
-              const Divider(color: Color(0xFF1C2129), height: 20),
+              const Divider(color: Color(0xFF1A1A1A), height: 20),
               _DetailRow('Recent Strain', '+${_fmt(strainAdd)}'),
-              const Divider(color: Color(0xFF1C2129), height: 20),
+              const Divider(color: Color(0xFF1A1A1A), height: 20),
               _DetailRow('Sleep Debt', deficit > 0 ? _fmt(deficit) : '0:00', 
                 valueColor: deficit > 0 ? Colors.orange : Colors.green),
             ],
@@ -3281,7 +3544,7 @@ class _SleepConsistencyDetail extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C2129),
+                  color: const Color(0xFF1A1A1A),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -3399,7 +3662,7 @@ class _SleepEfficiencyDetail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF1C2129),
+            color: const Color(0xFF1A1A1A),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
@@ -3428,7 +3691,7 @@ class _SleepEfficiencyDetail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF0B0F14),
+            color: const Color(0xFF000000),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Column(
@@ -3541,7 +3804,7 @@ class _SleepStressDetail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF1C2129),
+            color: const Color(0xFF1A1A1A),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
@@ -3561,7 +3824,7 @@ class _SleepStressDetail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF0B0F14),
+            color: const Color(0xFF000000),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Column(
@@ -3645,7 +3908,7 @@ class _SleepStressDetail extends StatelessWidget {
             Container(
               height: 8,
               decoration: BoxDecoration(
-                color: const Color(0xFF0B0F14),
+                color: const Color(0xFF000000),
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -3721,7 +3984,7 @@ class _SleepPerformanceDetail extends StatelessWidget {
                     CustomPaint(
                       painter: _FullCirclePainter(
                         progress: performance / 100,
-                        bgColor: const Color(0xFF1C2129),
+                        bgColor: const Color(0xFF1A1A1A),
                         progressColor: isOptimal 
                             ? Colors.green 
                             : isGood 
@@ -3808,20 +4071,20 @@ class _SleepPerformanceDetail extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF1C2129),
+                color: const Color(0xFF1A1A1A),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF0B0F14), width: 1),
+                border: Border.all(color: const Color(0xFF000000), width: 1),
               ),
               child: Column(
                 children: [
                   _DetailRow('Hours vs. Needed', '${((hoursSlept / hoursNeeded) * 100).round()}%'),
-                  const Divider(color: Color(0xFF0B0F14), height: 24),
+                  const Divider(color: Color(0xFF000000), height: 24),
                   _DetailRow('Sleep Efficiency', '$efficiency%'),
-                  const Divider(color: Color(0xFF0B0F14), height: 24),
+                  const Divider(color: Color(0xFF000000), height: 24),
                   _DetailRow('Sleep Consistency', consistency != null ? '$consistency%' : 'Calibrating'),
-                  const Divider(color: Color(0xFF0B0F14), height: 24),
+                  const Divider(color: Color(0xFF000000), height: 24),
                   _DetailRow('Sleep Stress', '$stress%'),
-                  const Divider(color: Color(0xFF0B0F14), height: 24),
+                  const Divider(color: Color(0xFF000000), height: 24),
                   _DetailRow('Restorative Sleep', _fmtSleep(restorative)),
                 ],
               ),
@@ -3833,9 +4096,9 @@ class _SleepPerformanceDetail extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF0B0F14),
+                color: const Color(0xFF000000),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF1C2129), width: 1),
+                border: Border.all(color: const Color(0xFF1A1A1A), width: 1),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -3889,7 +4152,7 @@ class _SleepPerformanceDetail extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C2129),
+                  color: const Color(0xFF1A1A1A),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(

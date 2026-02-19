@@ -212,7 +212,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   void _openComments(Map<String, dynamic> post) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -233,7 +233,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   void _showFilterOptions() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -295,10 +295,10 @@ class _FilterChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected 
               ? const Color(0xFF00E0FF).withOpacity(0.2)
-              : const Color(0xFF0B1020),
+              : const Color(0xFF10141A),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF00E0FF) : const Color(0xFF1C2129),
+            color: isSelected ? const Color(0xFF00E0FF) : const Color(0xFF1A1A1A),
             width: 1,
           ),
         ),
@@ -335,7 +335,7 @@ class _PostCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1020),
+        color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -524,7 +524,7 @@ class _PostCard extends StatelessWidget {
             ),
           ],
           
-          const Divider(height: 32, color: Color(0xFF1C2129)),
+          const Divider(height: 32, color: Color(0xFF1A1A1A)),
           
           // Actions
           Row(
@@ -604,7 +604,7 @@ class _PostCard extends StatelessWidget {
   void _showPostMenu(BuildContext context, Map<String, dynamic> post) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -673,7 +673,7 @@ class _MetricBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C2129),
+        color: const Color(0xFF1A1A1A),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -892,7 +892,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF050813),
+            color: const Color(0xFF000000),
             border: Border(
               top: BorderSide(color: Colors.grey.shade800, width: 1),
             ),

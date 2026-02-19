@@ -34,9 +34,9 @@ class _CommunityScreenState extends State<CommunityScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050813),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF050813),
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
         title: const Text('Community'),
         centerTitle: true,
@@ -46,7 +46,7 @@ class _CommunityScreenState extends State<CommunityScreen>
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF0B1020),
+                color: const Color(0xFF10141A),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: const Color(0xFF151A26)),
               ),
@@ -92,7 +92,7 @@ class _CommunityScreenState extends State<CommunityScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0B1020),
+        backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Yangi team yaratish'),
         content: TextField(
@@ -140,7 +140,7 @@ class _CommunityScreenState extends State<CommunityScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0B1020),
+        backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Teamga qo\'shilish'),
         content: TextField(
@@ -721,7 +721,7 @@ class _InfoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1020),
+        color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withOpacity(0.3), width: 1),
       ),

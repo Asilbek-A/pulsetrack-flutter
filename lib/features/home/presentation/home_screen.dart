@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/health_data_provider.dart';
 import '../../../core/services/health_metrics_service.dart';
+import '../../../core/widgets/metric_lock_overlay.dart';
+import '../../../core/services/metric_unlock_service.dart';
 import '../../sleep/presentation/sleep_detail_screen.dart';
 import '../../recovery/presentation/recovery_detail_screen.dart';
 import '../../strain/presentation/strain_detail_screen.dart';
@@ -62,10 +64,10 @@ class _HomeScreenState extends State<HomeScreen> {
             colorScheme: const ColorScheme.dark(
               primary: Color(0xFF00E0FF),
               onPrimary: Colors.black,
-              surface: Color(0xFF0B1020),
+              surface: Color(0xFF10141A),
               onSurface: Colors.white,
             ),
-            dialogBackgroundColor: const Color(0xFF0B1020),
+            dialogBackgroundColor: const Color(0xFF10141A),
           ),
           child: child!,
         );
@@ -198,15 +200,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 20),
                         ],
-
+                        
                         // Little top spacing so circles are not clipped
-                        const SizedBox(height: 12),
+                          const SizedBox(height: 12),
 
                         // Triple Metrics Row (Sleep / Recovery / Strain) – old circular design
                         _TripleMetricsRow(
                           sleepScore: sleepScore,
                           recoveryScore: recoveryScore,
                           strainScore: strainScore,
+                          daysOfData: provider.daysOfData,
                           onSleepTap: () => _navigateToDetail(context, const SleepDetailScreen()),
                           onRecoveryTap: () => _navigateToDetail(context, const RecoveryDetailScreen()),
                           onStrainTap: () => _navigateToDetail(context, const StrainDetailScreen()),
@@ -223,13 +226,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(height: 20),
                         ],
 
-                        // Missing data / info card (WHOOP-style)
-                        const _InfoMessageCard(
-                          title: 'Missing Data',
-                          message:
-                              'WHOOP hasn\'t received data in 3 days. Remember to charge your device so you don\'t miss out on your full week of personalized insights!',
-                        ),
-                        const SizedBox(height: 20),
+                        // Missing data / info card – only show when disconnected
+                        if (!isConnected) ...[
+                          _InfoMessageCard(
+                            title: 'Missing Data',
+                            message: provider.daysOfData == 0
+                                ? 'Connect your device to start collecting data and unlock personalized insights!'
+                                : provider.daysOfData < 3
+                                    ? 'Keep wearing your device – ${3 - provider.daysOfData} more day${3 - provider.daysOfData == 1 ? '' : 's'} until Recovery & Strain unlock.'
+                                    : 'Device disconnected. Reconnect so you don\'t miss out on your full week of personalized insights!',
+                          ),
+                          const SizedBox(height: 20),
+                        ],
 
                         // Health Monitor and Stress Monitor Cards
                         Row(
@@ -253,7 +261,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: _SimpleCard(
                                 label: 'STRESS MONITOR',
-                                description: 'No Data Available',
+                                description: isConnected
+                                    ? _stressLabel(provider.currentStressLevel)
+                                    : 'No Data Available',
                                 icon: Icons.bolt_outlined,
                                 onTap: () {
                                   _showStressDialog(context, provider);
@@ -311,7 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             Expanded(
                               child: _FeatureCard(
-                                icon: Icons.calendar_today,
+                                icon: Icons.hourglass_bottom_rounded,
                                 label: 'AGE',
                                 onTap: () => Navigator.push(
                                   context,
@@ -322,7 +332,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: _FeatureCard(
-                                icon: Icons.book,
+                                icon: Icons.edit_note_rounded,
                                 label: 'JOURNAL',
                                 onTap: () => Navigator.push(
                                   context,
@@ -333,7 +343,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: _FeatureCard(
-                                icon: Icons.assignment,
+                                icon: Icons.tune_rounded,
                                 label: 'MY PLAN',
                                 onTap: () => Navigator.push(
                                   context,
@@ -347,6 +357,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
                         // Bottom Stress Monitor section (graph-style card)
                         _HomeStressMonitorCard(
+                          stressLevel: provider.currentStressLevel,
+                          isConnected: provider.isConnected,
                           lastUpdatedText: 'Last updated ${TimeOfDay.now().format(context)}',
                           onTap: () => _showStressDialog(context, provider),
                         ),
@@ -356,6 +368,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         _StrainRecoveryCard(
                           strainScore: strainScore,
                           recoveryScore: recoveryScore,
+                          daysOfData: provider.daysOfData,
                           onOpenDetails: () => _openStrainRecoveryTrend(context, provider),
                         ),
                         const SizedBox(height: 32),
@@ -386,8 +399,8 @@ class _HomeScreenState extends State<HomeScreen> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF1C2128),
-          title: const Text(
+        backgroundColor: const Color(0xFF10141A),
+        title: const Text(
             'Strain ma\'lumotlari yo\'q',
             style: TextStyle(color: Colors.white),
           ),
@@ -434,43 +447,44 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Returns a human-readable stress label from 0-100 score (WHOOP zones)
+  String _stressLabel(int score) {
+    if (score <= 0) return 'No Data Available';
+    if (score <= 25) return 'Relaxed · $score%';
+    if (score <= 50) return 'Normal · $score%';
+    if (score <= 75) return 'Elevated · $score%';
+    return 'High · $score%';
+  }
+
   void _showStressDialog(BuildContext context, HealthDataProvider provider) {
-    // Calculate stress from HRV - lower HRV = higher stress
-    double stressLevel = 0.35; // default
-    String stressText = 'Stress darajangiz past';
-    Color stressColor = const Color(0xFF10B981);
-    
-    if (provider.currentHRV != null && provider.currentHRV! > 0) {
-      // HRV-based stress calculation
-      // Normal HRV range: 20-100ms, higher is better
-      double hrv = provider.currentHRV!;
-      if (hrv >= 60) {
-        stressLevel = 0.2;
-        stressText = 'Stress darajangiz juda past';
-        stressColor = const Color(0xFF10B981);
-      } else if (hrv >= 40) {
-        stressLevel = 0.35;
-        stressText = 'Stress darajangiz past';
-        stressColor = const Color(0xFF10B981);
-      } else if (hrv >= 25) {
-        stressLevel = 0.55;
-        stressText = 'Stress darajangiz o\'rtacha';
-        stressColor = const Color(0xFFF59E0B);
-      } else {
-        stressLevel = 0.75;
-        stressText = 'Stress darajangiz yuqori';
-        stressColor = const Color(0xFFEF4444);
-      }
+    // Real stress score from HealthAlgorithmService (0-100)
+    final rawScore = provider.currentStressLevel;
+    final double stressLevel = rawScore > 0 ? rawScore / 100.0 : 0.35;
+
+    String stressText;
+    Color stressColor;
+    if (rawScore <= 25) {
+      stressText = 'Stress darajangiz juda past (Relaxed)';
+      stressColor = const Color(0xFF10B981);
+    } else if (rawScore <= 50) {
+      stressText = 'Stress darajangiz normal';
+      stressColor = const Color(0xFF10B981);
+    } else if (rawScore <= 75) {
+      stressText = 'Stress darajangiz o\'rtacha (Elevated)';
+      stressColor = const Color(0xFFF59E0B);
+    } else {
+      stressText = 'Stress darajangiz yuqori (High)';
+      stressColor = const Color(0xFFEF4444);
     }
 
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0B1020),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: const Color(0xFF10141A),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: const [
-            Icon(Icons.bolt, color: Color(0xFFF59E0B)),
+            Icon(Icons.bolt, color: Color(0xFFFFC857)),
             SizedBox(width: 8),
             Text('Stress Monitor'),
           ],
@@ -539,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -623,10 +637,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// Live HR Banner widget
+/// WHOOP-style live heart rate banner
 class _LiveHRBanner extends StatelessWidget {
   final int hr;
-  // HRV score 0–100 (normalized), not raw ms
   final double? hrv;
   
   const _LiveHRBanner({required this.hr, this.hrv});
@@ -634,55 +647,72 @@ class _LiveHRBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF1A472A).withOpacity(0.8),
-            const Color(0xFF0D1117),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.green.withOpacity(0.3)),
+        color: const Color(0xFF10141A),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF1A1A1A)),
       ),
       child: Row(
         children: [
+          // Pulsing heart icon
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.2),
+              color: const Color(0xFFEF4444).withOpacity(0.15),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.favorite, color: Colors.red, size: 20),
+            child: const Icon(Icons.favorite, color: Color(0xFFEF4444), size: 20),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'LIVE',
-                style: TextStyle(
-                  fontSize: 10,
-                  letterSpacing: 2,
-                  color: Colors.green,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
               Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF00D47E),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'LIVE',
+                    style: TextStyle(
+                      fontSize: 9,
+                      letterSpacing: 2,
+                      color: Color(0xFF00D47E),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
                     '$hr',
                     style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
                       color: Colors.white,
+                      height: 1,
                     ),
                   ),
+                  const SizedBox(width: 4),
                   const Text(
-                    ' bpm',
+                    'BPM',
                     style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey,
+                      fontSize: 11,
+                      color: Color(0xFF666666),
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ],
@@ -691,26 +721,34 @@ class _LiveHRBanner extends StatelessWidget {
           ),
           const Spacer(),
           if (hrv != null && hrv! > 0) ...[
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                const Text(
-                  'HRV SCORE',
-                  style: TextStyle(
-                    fontSize: 10,
-                    letterSpacing: 2,
-                    color: Colors.grey,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A1A1A),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                children: [
+                  const Text(
+                    'HRV',
+                    style: TextStyle(
+                      fontSize: 9,
+                      letterSpacing: 1.5,
+                      color: Color(0xFF666666),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                Text(
-                  hrv!.toStringAsFixed(0),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                  const SizedBox(height: 2),
+                  Text(
+                    hrv!.toStringAsFixed(0),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ],
@@ -747,27 +785,49 @@ class _TodayHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const CircleAvatar(
-                radius: 18,
-                backgroundColor: Color(0xFFEE3969),
-                child: Text(
-                  'AA',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+              // Avatar
+              GestureDetector(
+                onTap: onDeviceTap,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isConnected
+                          ? const Color(0xFF00D47E)
+                          : const Color(0xFF333333),
+                      width: 2,
+                    ),
+                  ),
+                  child: const CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Color(0xFF1A1A1A),
+                    child: Text(
+                      'A',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
               ),
+              // Date navigator
               GestureDetector(
                 onTap: onDateTap,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF111520),
+                    color: const Color(0xFF1A1A1A),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -775,55 +835,57 @@ class _TodayHeader extends StatelessWidget {
                     children: [
                       GestureDetector(
                         onTap: onPrevious,
-                        child: const Icon(Icons.chevron_left, size: 18),
+                        child: const Icon(Icons.chevron_left, size: 18, color: Colors.white70),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 6),
                       Text(
                         _formatDate(),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 1.2,
+                          letterSpacing: 1.5,
+                          color: Colors.white,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 6),
                       GestureDetector(
                         onTap: isToday ? null : onNext,
                         child: Icon(
                           Icons.chevron_right,
                           size: 18,
-                          color: isToday ? Colors.grey.shade700 : Colors.white,
+                          color: isToday ? const Color(0xFF333333) : Colors.white70,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
+              // Device status
               GestureDetector(
                 onTap: onDeviceTap,
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: isConnected 
-                        ? Colors.green.withOpacity(0.2) 
-                        : Colors.grey.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
+                    color: const Color(0xFF1A1A1A),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.watch,
-                        color: isConnected ? Colors.green : Colors.grey,
-                        size: 20,
+                        Icons.watch_rounded,
+                        color: isConnected
+                            ? const Color(0xFF00D47E)
+                            : const Color(0xFF666666),
+                        size: 18,
                       ),
                       if (isConnected) ...[
                         const SizedBox(width: 4),
                         Container(
-                          width: 8,
-                          height: 8,
+                          width: 6,
+                          height: 6,
                           decoration: const BoxDecoration(
-                            color: Colors.green,
+                            color: Color(0xFF00D47E),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -833,15 +895,6 @@ class _TodayHeader extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'PULSETRACK',
-            style: TextStyle(
-              fontSize: 16,
-              letterSpacing: 8,
-              fontWeight: FontWeight.w500,
-            ),
           ),
         ],
       ),
@@ -854,6 +907,7 @@ class _TripleMetricsRow extends StatelessWidget {
     required this.sleepScore,
     required this.recoveryScore,
     required this.strainScore,
+    required this.daysOfData,
     required this.onSleepTap,
     required this.onRecoveryTap,
     required this.onStrainTap,
@@ -862,37 +916,77 @@ class _TripleMetricsRow extends StatelessWidget {
   final int sleepScore;
   final int recoveryScore;
   final double strainScore;
+  final int daysOfData;
   final VoidCallback onSleepTap;
   final VoidCallback onRecoveryTap;
   final VoidCallback onStrainTap;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: [
-        _MetricCircle(
-          label: 'SLEEP',
-          valueText: '$sleepScore%',
-          progress: sleepScore / 100,
-          color: const Color(0xFF6366F1),
-          onTap: onSleepTap,
-        ),
-        _MetricCircle(
-          label: 'RECOVERY',
-          valueText: '$recoveryScore%',
-          progress: recoveryScore / 100,
-          color: _getRecoveryColor(recoveryScore),
-          onTap: onRecoveryTap,
-        ),
-        _MetricCircle(
-          label: 'STRAIN',
-          valueText: strainScore.toStringAsFixed(1),
-          progress: strainScore / 21,
-          color: const Color(0xFF00E0FF),
-          onTap: onStrainTap,
-        ),
-      ],
+    // WHOOP layout: Sleep (left) — Recovery (center, HERO) — Strain (right)
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // Sleep – 14 kun (smaller side circle)
+          MetricLockMini(
+            daysCollected: daysOfData,
+            requiredDays: MetricUnlockService.kSleepCoachDays,
+            metricName: 'Sleep',
+            borderRadius: BorderRadius.circular(60),
+            child: _MetricCircle(
+              label: 'SLEEP',
+              valueText: daysOfData >= MetricUnlockService.kSleepCoachDays
+                  ? '$sleepScore%'
+                  : '--',
+              progress: daysOfData >= MetricUnlockService.kSleepCoachDays
+                  ? sleepScore / 100
+                  : 0,
+              color: const Color(0xFF6366F1),
+              onTap: onSleepTap,
+            ),
+          ),
+          // Recovery – 3 kun (CENTER hero circle – bigger)
+          MetricLockMini(
+            daysCollected: daysOfData,
+            requiredDays: MetricUnlockService.kRecoveryDays,
+            metricName: 'Recovery',
+            borderRadius: BorderRadius.circular(60),
+            child: _MetricCircle(
+              label: 'RECOVERY',
+              valueText: daysOfData >= MetricUnlockService.kRecoveryDays
+                  ? '$recoveryScore%'
+                  : '--',
+              progress: daysOfData >= MetricUnlockService.kRecoveryDays
+                  ? recoveryScore / 100
+                  : 0,
+              color: _getRecoveryColor(recoveryScore),
+              onTap: onRecoveryTap,
+              isHero: true,
+            ),
+          ),
+          // Strain – 3 kun (smaller side circle)
+          MetricLockMini(
+            daysCollected: daysOfData,
+            requiredDays: MetricUnlockService.kStrainDays,
+            metricName: 'Strain',
+            borderRadius: BorderRadius.circular(60),
+            child: _MetricCircle(
+              label: 'STRAIN',
+              valueText: daysOfData >= MetricUnlockService.kStrainDays
+                  ? strainScore.toStringAsFixed(1)
+                  : '--',
+              progress: daysOfData >= MetricUnlockService.kStrainDays
+                  ? strainScore / 21
+                  : 0,
+              color: const Color(0xFF00E0FF),
+              onTap: onStrainTap,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -910,6 +1004,7 @@ class _MetricCircle extends StatelessWidget {
     required this.progress,
     required this.color,
     required this.onTap,
+    this.isHero = false,
   });
 
   final String label;
@@ -917,50 +1012,82 @@ class _MetricCircle extends StatelessWidget {
   final double progress;
   final Color color;
   final VoidCallback onTap;
+  final bool isHero;
 
   @override
   Widget build(BuildContext context) {
+    final size = isHero ? 120.0 : 90.0;
+    final strokeW = isHero ? 7.0 : 5.0;
+    final fontSize = isHero ? 24.0 : 18.0;
+    final labelSize = isHero ? 10.0 : 9.0;
+
     return GestureDetector(
       onTap: onTap,
       child: Column(
         children: [
-          SizedBox(
-            width: 80,
-            height: 80,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CircularProgressIndicator(
-                  value: progress,
-                  strokeWidth: 4,
-                  backgroundColor: Colors.grey.shade800,
-                  valueColor: AlwaysStoppedAnimation<Color>(color),
-                ),
-                Center(
-                  child: Text(
-                    valueText,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+          Container(
+            width: size + 8,
+            height: size + 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: progress > 0
+                  ? [
+                      BoxShadow(
+                        color: color.withOpacity(0.25),
+                        blurRadius: isHero ? 20 : 12,
+                        spreadRadius: 0,
+                      ),
+                    ]
+                  : null,
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  letterSpacing: 1.1,
+            child: Center(
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Background track
+                    CircularProgressIndicator(
+                      value: 1.0,
+                      strokeWidth: strokeW,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Color(0xFF1A1A1A),
+                      ),
+                    ),
+                    // Colored progress
+                    CircularProgressIndicator(
+                      value: progress.clamp(0.0, 1.0),
+                      strokeWidth: strokeW,
+                      backgroundColor: Colors.transparent,
+                      valueColor: AlwaysStoppedAnimation<Color>(color),
+                      strokeCap: StrokeCap.round,
+                    ),
+                    Center(
+                      child: Text(
+                        valueText,
+                        style: TextStyle(
+                          fontSize: fontSize,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 16, color: Colors.grey),
-            ],
+            ),
+          ),
+          SizedBox(height: isHero ? 10 : 8),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: labelSize,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 2,
+              color: const Color(0xFF888888),
+            ),
           ),
         ],
       ),
@@ -1011,7 +1138,7 @@ class _InfoMessageCard extends StatelessWidget {
   }
 }
 
-/// Simple card used for Health Monitor / Stress Monitor row
+/// WHOOP-style compact card for Health Monitor / Stress Monitor
 class _SimpleCard extends StatelessWidget {
   final String label;
   final String description;
@@ -1027,14 +1154,14 @@ class _SimpleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFF10141A),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1046,26 +1173,35 @@ class _SimpleCard extends StatelessWidget {
                   child: Text(
                     label,
                     style: const TextStyle(
-                      fontSize: 11,
-                      letterSpacing: 1.1,
+                      fontSize: 10,
+                      letterSpacing: 1.5,
                       fontWeight: FontWeight.w600,
+                      color: Color(0xFF888888),
                     ),
                   ),
                 ),
-                const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF444444)),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Row(
               children: [
-                Icon(icon, size: 18, color: Colors.grey.shade400),
-                const SizedBox(width: 8),
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1A1A),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, size: 16, color: const Color(0xFF888888)),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     description,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Colors.grey,
+                      color: Color(0xFF888888),
                     ),
                   ),
                 ),
@@ -1078,7 +1214,7 @@ class _SimpleCard extends StatelessWidget {
   }
 }
 
-// Reusable small feature card (AGE / JOURNAL / MY PLAN row)
+/// WHOOP-style feature card (AGE / JOURNAL / MY PLAN)
 class _FeatureCard extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1092,27 +1228,35 @@ class _FeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
-
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
         decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFF10141A),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: const Color(0xFF00E0FF), size: 28),
-            const SizedBox(height: 8),
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.08),
+              ),
+              child: Icon(icon, color: Colors.white, size: 20),
+            ),
+            const SizedBox(height: 10),
             Text(
               label,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
+                letterSpacing: 1.5,
+                color: Color(0xFF888888),
               ),
               textAlign: TextAlign.center,
             ),
@@ -1123,7 +1267,7 @@ class _FeatureCard extends StatelessWidget {
   }
 }
 
-/// Section title row with "+" action on the right (for "My Day")
+/// WHOOP-style section header
 class _SectionHeaderWithAction extends StatelessWidget {
   final String title;
 
@@ -1135,22 +1279,24 @@ class _SectionHeaderWithAction extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          title,
+          title.toUpperCase(),
           style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 2,
+            color: Color(0xFF888888),
           ),
         ),
         Container(
-          width: 32,
-          height: 32,
+          width: 28,
+          height: 28,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: const Icon(
             Icons.add,
-            size: 20,
+            size: 18,
             color: Colors.black,
           ),
         ),
@@ -1159,7 +1305,7 @@ class _SectionHeaderWithAction extends StatelessWidget {
   }
 }
 
-/// Today's activities card with two buttons (Add / Start Activity)
+/// WHOOP-style today's activities card
 class _TodaysActivitiesCard extends StatelessWidget {
   final VoidCallback onAddActivity;
   final VoidCallback onStartActivity;
@@ -1171,12 +1317,12 @@ class _TodaysActivitiesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFF10141A),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1187,49 +1333,72 @@ class _TodaysActivitiesCard extends StatelessWidget {
               Text(
                 'TODAY\'S ACTIVITIES',
                 style: TextStyle(
-                  fontSize: 11,
-                  letterSpacing: 1.4,
-                  color: Colors.grey,
+                  fontSize: 10,
+                  letterSpacing: 2,
+                  color: Color(0xFF666666),
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              Icon(Icons.open_in_full, size: 16, color: Colors.grey),
+              Icon(Icons.open_in_full_rounded, size: 14, color: Color(0xFF444444)),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onAddActivity,
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.grey.shade700),
+                child: GestureDetector(
+                  onTap: onAddActivity,
+                  child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1A1A1A),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text(
-                    'ADD ACTIVITY',
-                    style: TextStyle(fontSize: 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(Icons.add, size: 16, color: Colors.white70),
+                        SizedBox(width: 6),
+                        Text(
+                          'ADD',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white70,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onStartActivity,
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.grey.shade700),
+                child: GestureDetector(
+                  onTap: onStartActivity,
+                  child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
-                  icon: const Icon(Icons.play_arrow, size: 18),
-                  label: const Text(
-                    'START ACTIVITY',
-                    style: TextStyle(fontSize: 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(Icons.play_arrow_rounded, size: 18, color: Colors.black),
+                        SizedBox(width: 4),
+                        Text(
+                          'START',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1248,13 +1417,12 @@ class _MyDashboardSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
-    
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFF10141A),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1263,31 +1431,31 @@ class _MyDashboardSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'My Dashboard',
+                'MY DASHBOARD',
                 style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 2,
+                  color: Color(0xFF888888),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFEC4899), Color(0xFF8B5CF6)],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: const Color(0xFF1A1A1A),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
-                  children: [
-                    const Icon(Icons.edit, size: 14, color: Colors.white),
-                    const SizedBox(width: 4),
-                    const Text(
-                      'CUSTOMIZE',
+                  children: const [
+                    Icon(Icons.edit_outlined, size: 12, color: Color(0xFF888888)),
+                    SizedBox(width: 4),
+                    Text(
+                      'EDIT',
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        letterSpacing: 0.5,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF888888),
+                        letterSpacing: 1,
                       ),
                     ),
                   ],
@@ -1295,9 +1463,9 @@ class _MyDashboardSection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           _DashboardMetricTile(
-            icon: Icons.favorite,
+            icon: Icons.show_chart,
             title: 'HEART RATE VARIABILITY',
             // Use normalized HRV score (0–100) for trend view when data available
             onTap: () {
@@ -1326,17 +1494,17 @@ class _MyDashboardSection extends StatelessWidget {
             onTap: () => _openTrendView(context, 'STEPS', provider.todaySteps.toDouble()),
           ),
           _DashboardMetricTile(
-            icon: Icons.favorite,
+            icon: Icons.stacked_bar_chart,
             title: 'HR ZONES 1-3 (WEEKLY)',
             onTap: () => _openTrendView(context, 'HR ZONES 1-3', 0.0),
           ),
           _DashboardMetricTile(
-            icon: Icons.favorite,
+            icon: Icons.whatshot,
             title: 'HR ZONES 4-5 (WEEKLY)',
             onTap: () => _openTrendView(context, 'HR ZONES 4-5', 0.0),
           ),
           _DashboardMetricTile(
-            icon: Icons.directions_bike,
+            icon: Icons.speed,
             title: 'VO₂ MAX',
             onTap: () => _openTrendView(context, 'VO₂ MAX', 0.0),
           ),
@@ -1381,12 +1549,12 @@ class _MyDashboardSection extends StatelessWidget {
       }).toList();
     } else {
       // Fallback demo data if no history yet
-      final now = DateTime.now();
+    final now = DateTime.now();
       labels = List.generate(7, (i) {
-        final date = now.subtract(Duration(days: 6 - i));
-        final dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-        return dayNames[date.weekday - 1];
-      });
+      final date = now.subtract(Duration(days: 6 - i));
+      final dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      return dayNames[date.weekday - 1];
+    });
       values = List.generate(7, (i) => value);
     }
     
@@ -1407,14 +1575,15 @@ class _MyDashboardSection extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1C2128),
+        backgroundColor: const Color(0xFF10141A),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           title,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: Colors.white, fontSize: 16),
         ),
         content: Text(
           message,
-          style: const TextStyle(color: Colors.grey, fontSize: 13),
+          style: const TextStyle(color: Color(0xFF888888), fontSize: 13),
         ),
         actions: [
           TextButton(
@@ -1442,23 +1611,33 @@ class _DashboardMetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white, size: 20),
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: const Color(0xFF1A1A1A),
+              ),
+              child: Icon(icon, color: const Color(0xFF666666), size: 16),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: Colors.white,
+                  letterSpacing: 0.5,
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF444444), size: 18),
           ],
         ),
       ),
@@ -1466,7 +1645,7 @@ class _DashboardMetricTile extends StatelessWidget {
   }
 }
 
-// ============== FEATURE CARD ==============
+// ============== TONIGHT'S SLEEP CARD ==============
 class _TonightSleepCard extends StatelessWidget {
   const _TonightSleepCard({required this.onTap});
 
@@ -1474,14 +1653,14 @@ class _TonightSleepCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFF10141A),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1490,13 +1669,15 @@ class _TonightSleepCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: const [
                 Text(
-                  'Tonight\'s Sleep',
+                  'TONIGHT\'S SLEEP',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: 2,
+                    color: Color(0xFF666666),
                   ),
                 ),
-                Icon(Icons.chevron_right, size: 20, color: Colors.grey),
+                Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF444444)),
               ],
             ),
             const SizedBox(height: 12),
@@ -1509,9 +1690,10 @@ class _TonightSleepCard extends StatelessWidget {
                       Text(
                         'RECOMMENDED',
                         style: TextStyle(
-                          fontSize: 10,
-                          letterSpacing: 1.1,
-                          color: Colors.grey,
+                          fontSize: 9,
+                          letterSpacing: 1.5,
+                          color: Color(0xFF666666),
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       SizedBox(height: 4),
@@ -1575,27 +1757,47 @@ class _TonightSleepCard extends StatelessWidget {
   }
 }
 
-// ============== FEATURE CARD ==============
-/// Bottom Stress Monitor card (no-data graph style)
+/// WHOOP-style Stress Monitor card
 class _HomeStressMonitorCard extends StatelessWidget {
+  final int stressLevel;
+  final bool isConnected;
   final String lastUpdatedText;
   final VoidCallback onTap;
 
   const _HomeStressMonitorCard({
+    required this.stressLevel,
+    required this.isConnected,
     required this.lastUpdatedText,
     required this.onTap,
   });
 
+  Color get _stressColor {
+    if (stressLevel <= 25) return const Color(0xFF00D47E);
+    if (stressLevel <= 50) return const Color(0xFF00D47E);
+    if (stressLevel <= 75) return const Color(0xFFFFC857);
+    return const Color(0xFFFF4B5C);
+  }
+
+  String get _stressZone {
+    if (stressLevel <= 25) return 'RELAXED';
+    if (stressLevel <= 50) return 'NORMAL';
+    if (stressLevel <= 75) return 'ELEVATED';
+    return 'HIGH';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
+    final hasData = isConnected && stressLevel > 0;
+    final progress = (stressLevel / 100.0).clamp(0.0, 1.0);
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFF10141A),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1606,47 +1808,109 @@ class _HomeStressMonitorCard extends StatelessWidget {
                 Text(
                   'STRESS MONITOR',
                   style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 1.4,
-                    color: Colors.grey,
+                    fontSize: 10,
+                    letterSpacing: 2,
+                    color: Color(0xFF666666),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF444444)),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
               lastUpdatedText,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade500,
-              ),
+              style: const TextStyle(fontSize: 11, color: Color(0xFF444444)),
             ),
-            const SizedBox(height: 16),
-            Container(
-              height: 120,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade800),
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(Icons.bar_chart, color: Colors.grey, size: 24),
-                    SizedBox(height: 8),
-                    Text(
-                      'NO DATA',
+            const SizedBox(height: 14),
+            if (!hasData)
+              Container(
+                height: 80,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: const Color(0xFF1A1A1A),
+                ),
+                child: const Center(
+                  child: Text(
+                    'NO DATA',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF444444),
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '$stressLevel',
+                    style: TextStyle(
+                      fontSize: 36,
+                      fontWeight: FontWeight.w300,
+                      color: _stressColor,
+                      height: 1,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      _stressZone,
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _stressColor,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: Stack(
+                  children: [
+                    Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(3),
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFF00D47E),
+                            Color(0xFFFFC857),
+                            Color(0xFFFF4B5C),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerRight,
+                        widthFactor: 1.0 - progress,
+                        child: Container(color: Colors.black.withOpacity(0.7)),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(height: 4),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Relaxed', style: TextStyle(fontSize: 9, color: Color(0xFF444444))),
+                  Text('High', style: TextStyle(fontSize: 9, color: Color(0xFF444444))),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -1654,115 +1918,135 @@ class _HomeStressMonitorCard extends StatelessWidget {
   }
 }
 
-/// Bottom Strain & Recovery chart-style card
+/// WHOOP-style Strain & Recovery card
 class _StrainRecoveryCard extends StatelessWidget {
   final double strainScore;
   final int recoveryScore;
+  final int daysOfData;
   final VoidCallback onOpenDetails;
 
   const _StrainRecoveryCard({
     required this.strainScore,
     required this.recoveryScore,
+    required this.daysOfData,
     required this.onOpenDetails,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'STRAIN & RECOVERY',
-                style: TextStyle(
-                  fontSize: 11,
-                  letterSpacing: 1.4,
-                  color: Colors.grey,
+    return GestureDetector(
+      onTap: onOpenDetails,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF10141A),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: const [
+                Text(
+                  'STRAIN & RECOVERY',
+                  style: TextStyle(
+                    fontSize: 10,
+                    letterSpacing: 2,
+                    color: Color(0xFF666666),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.open_in_full, size: 18, color: Colors.grey),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                onPressed: onOpenDetails,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    strainScore.toStringAsFixed(1),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF00E0FF),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Strain',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 24),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${recoveryScore.clamp(0, 100)}%',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF00D47E),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Recovery',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // Simple mini progress bar row to hint chart
-          SizedBox(
-            height: 48,
-            child: Row(
+                Icon(Icons.open_in_full_rounded, size: 14, color: Color(0xFF444444)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
               children: [
-                Expanded(
+                MetricLockMini(
+                  daysCollected: daysOfData,
+                  requiredDays: MetricUnlockService.kStrainDays,
+                  metricName: 'Strain',
+                  borderRadius: BorderRadius.circular(10),
                   child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade800),
+                      color: const Color(0xFF00E0FF).withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: CustomPaint(
-                      painter: _MiniStrainRecoveryPainter(
-                        strain: strainScore,
-                        recovery: recoveryScore.toDouble(),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          daysOfData >= MetricUnlockService.kStrainDays
+                              ? strainScore.toStringAsFixed(1)
+                              : '--',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w300,
+                            color: Color(0xFF00E0FF),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'STRAIN',
+                          style: TextStyle(fontSize: 9, color: Color(0xFF666666), letterSpacing: 1),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                MetricLockMini(
+                  daysCollected: daysOfData,
+                  requiredDays: MetricUnlockService.kRecoveryDays,
+                  metricName: 'Recovery',
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF00D47E).withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          daysOfData >= MetricUnlockService.kRecoveryDays
+                              ? '${recoveryScore.clamp(0, 100)}%'
+                              : '--',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w300,
+                            color: Color(0xFF00D47E),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'RECOVERY',
+                          style: TextStyle(fontSize: 9, color: Color(0xFF666666), letterSpacing: 1),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 14),
+            // Mini chart hint
+            SizedBox(
+              height: 40,
+              child: CustomPaint(
+                size: const Size(double.infinity, 40),
+                painter: _MiniStrainRecoveryPainter(
+                  strain: strainScore,
+                  recovery: recoveryScore.toDouble(),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1780,32 +2064,34 @@ class _MiniStrainRecoveryPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final bgPaint = Paint()
-      ..color = Colors.grey.shade900
+      ..color = const Color(0xFF1A1A1A)
       ..style = PaintingStyle.fill;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(8)),
+      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6)),
       bgPaint,
     );
 
     final strainPaint = Paint()
       ..color = const Color(0xFF00E0FF)
-      ..strokeWidth = 3;
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
     final recoveryPaint = Paint()
       ..color = const Color(0xFF00D47E)
-      ..strokeWidth = 3;
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
 
     final strainNorm = (strain / 21.0).clamp(0.0, 1.0);
     final recoveryNorm = (recovery / 100.0).clamp(0.0, 1.0);
 
     final midY = size.height / 2;
     canvas.drawLine(
-      Offset(8, midY - 4),
-      Offset(8 + (size.width - 16) * strainNorm, midY - 4),
+      Offset(8, midY - 5),
+      Offset(8 + (size.width - 16) * strainNorm, midY - 5),
       strainPaint,
     );
     canvas.drawLine(
-      Offset(8, midY + 4),
-      Offset(8 + (size.width - 16) * recoveryNorm, midY + 4),
+      Offset(8, midY + 5),
+      Offset(8 + (size.width - 16) * recoveryNorm, midY + 5),
       recoveryPaint,
     );
   }

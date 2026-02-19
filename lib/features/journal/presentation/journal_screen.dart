@@ -88,7 +88,7 @@ class _JournalScreenState extends State<JournalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -264,7 +264,7 @@ class _QuickAddButtons extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B0F14),
+        color: const Color(0xFF000000),
         border: Border(
           top: BorderSide(color: Colors.grey.shade800, width: 1),
         ),
@@ -322,7 +322,7 @@ class _QuickAddButton extends StatelessWidget {
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              color: const Color(0xFF1C2128),
+              color: const Color(0xFF10141A),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
@@ -376,7 +376,7 @@ class _AddEntryDialogState extends State<_AddEntryDialog> {
             : ['mg', 'ml', 'tabletka'];
 
     return AlertDialog(
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('${widget.type.icon} ${widget.type.displayName} qo\'shish'),
       content: Column(

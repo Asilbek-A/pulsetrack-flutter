@@ -58,7 +58,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050813),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -134,7 +134,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                 hintText: 'Masalan: Bugun zo‘r yugurish bo‘ldi! 💪',
                 counterText: '',
                 filled: true,
-                fillColor: const Color(0xFF0B1020),
+                fillColor: const Color(0xFF10141A),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: Colors.grey.shade800),
@@ -148,7 +148,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF0B1020),
+                color: const Color(0xFF10141A),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -159,14 +159,14 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                     value: _formatDistance(widget.distance),
                     color: Colors.blue,
                   ),
-                  const Divider(height: 32, color: Color(0xFF1C2129)),
+                  const Divider(height: 32, color: Color(0xFF1A1A1A)),
                   _SummaryMetric(
                     icon: Icons.timer,
                     label: 'VAQT',
                     value: _formatDuration(widget.duration),
                     color: Colors.purple,
                   ),
-                  const Divider(height: 32, color: Color(0xFF1C2129)),
+                  const Divider(height: 32, color: Color(0xFF1A1A1A)),
                   _SummaryMetric(
                     icon: Icons.speed,
                     label: 'O\'RTACHA TEZLIK',
@@ -520,7 +520,7 @@ class _SmallMetricCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1020),
+        color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withOpacity(0.3), width: 1),
       ),
@@ -595,10 +595,10 @@ class _PrivacyOption extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected 
               ? color.withOpacity(0.15)
-              : const Color(0xFF0B1020),
+              : const Color(0xFF10141A),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? color : const Color(0xFF1C2129),
+            color: isSelected ? color : const Color(0xFF1A1A1A),
             width: isSelected ? 2 : 1,
           ),
         ),

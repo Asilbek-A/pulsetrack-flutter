@@ -42,12 +42,12 @@ class _TerritoryLeaderboardScreenState extends State<TerritoryLeaderboardScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050813),
+      backgroundColor: const Color(0xFF000000),
       body: CustomScrollView(
         slivers: [
           // App Bar
           SliverAppBar(
-            backgroundColor: const Color(0xFF0B1020),
+            backgroundColor: const Color(0xFF10141A),
             expandedHeight: 200,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
@@ -168,8 +168,8 @@ class _TerritoryLeaderboardScreenState extends State<TerritoryLeaderboardScreen>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF0B1020),
-            const Color(0xFF1C2129),
+            const Color(0xFF10141A),
+            const Color(0xFF1A1A1A),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
@@ -313,12 +313,12 @@ class _TerritoryLeaderboardScreenState extends State<TerritoryLeaderboardScreen>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1020),
+        color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: rank <= 10 
               ? const Color(0xFF00E0FF).withOpacity(0.3)
-              : const Color(0xFF1C2129),
+              : const Color(0xFF1A1A1A),
           width: 1,
         ),
       ),

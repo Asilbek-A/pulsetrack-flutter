@@ -146,7 +146,15 @@ class HealthDataProvider extends ChangeNotifier {
     final now = DateTime.now();
     final weekAgo = now.subtract(const Duration(days: 7));
     final sessions = _sleepHistory.where((s) => s.bedTime.isAfter(weekAgo)).toList();
-    // Sort by bed time (most recent first)
+    sessions.sort((a, b) => b.bedTime.compareTo(a.bedTime));
+    return sessions;
+  }
+
+  /// Last 33 days of sleep sessions (for biological age calculation)
+  List<SleepSession> get monthlySleepSessions {
+    final now = DateTime.now();
+    final monthAgo = now.subtract(const Duration(days: 33));
+    final sessions = _sleepHistory.where((s) => s.bedTime.isAfter(monthAgo)).toList();
     sessions.sort((a, b) => b.bedTime.compareTo(a.bedTime));
     return sessions;
   }
@@ -169,23 +177,166 @@ class HealthDataProvider extends ChangeNotifier {
   // Age
   BiologicalAge? get biologicalAge => _biologicalAge;
 
-  /// Calculate biological age
+  /// Minimum required days for biological age calculation (like WHOOP: 33 days)
+  static const int minDaysForAge = 33;
+
+  /// Umumiy to'plangan kunlar soni (cheksiz – barcha metrikalar uchun ishlatiladi).
+  /// Uyqu tarixidan + kunlik tarixdan hisoblanadi.
+  int get daysOfData {
+    final now = DateTime.now();
+    // 90 kunlik oyna (yetarlicha katta)
+    final cutoff = now.subtract(const Duration(days: 90));
+    final sleepDays = _sleepHistory
+        .where((s) => s.bedTime.isAfter(cutoff))
+        .map((s) => DateTime(s.bedTime.year, s.bedTime.month, s.bedTime.day))
+        .toSet()
+        .length;
+    final dailyDays = _dailyHistory.length;
+    final hasLiveData = _isConnected && _currentHRV != null && _currentHRV! > 0;
+    final liveDay = hasLiveData ? 1 : 0;
+    return math.max(sleepDays, dailyDays) + liveDay;
+  }
+
+  // ── Metrika unlock holati getters ─────────────────────────────────────────
+  bool get isRecoveryUnlocked => daysOfData >= 3;
+  bool get isStrainUnlocked => daysOfData >= 3;
+  bool get isHRVUnlocked => daysOfData >= 3;
+  bool get isRespiratoryUnlocked => daysOfData >= 3;
+  bool get isSleepCoachUnlocked => daysOfData >= 14;
+  bool get isSpO2Unlocked => daysOfData >= 30;
+  bool get isTemperatureUnlocked => daysOfData >= 30;
+  bool get isHealthMonitorUnlocked => daysOfData >= 30;
+  // biologicalAge uchun mavjud hasEnoughDataForAge dan foydalanamiz
+
+  /// How many real sensor days are available (0..minDaysForAge)
+  int get ageDataDaysCollected {
+    // Count unique days from sleep history (last 33 days)
+    final now = DateTime.now();
+    final cutoff = now.subtract(const Duration(days: 33));
+    final sleepDays = _sleepHistory
+        .where((s) => s.bedTime.isAfter(cutoff))
+        .map((s) => DateTime(s.bedTime.year, s.bedTime.month, s.bedTime.day))
+        .toSet()
+        .length;
+    final dailyDays = _dailyHistory.length;
+    // Also count current day if we have live HR data from device
+    final hasLiveData = _isConnected && _currentHRV != null && _currentHRV! > 0;
+    final liveDay = hasLiveData ? 1 : 0;
+    return math.min((math.max(sleepDays, dailyDays) + liveDay), minDaysForAge);
+  }
+
+  /// True only when enough data is collected for a meaningful age estimate
+  bool get hasEnoughDataForAge => ageDataDaysCollected >= minDaysForAge;
+
+  /// Calculate biological age using full 33-day averaged data (WHOOP-style)
   Future<void> calculateBiologicalAge() async {
     final ageService = AgeCalculationService();
-    final sleepSessions = weeklySleepSessions;
+    final sleepSessions = monthlySleepSessions; // 33 kunlik uyqu sessiyalari
+
+    // ── 33-kunlik o'rtachalar (dailyHistory dan) ──────────────────────────
+    // Faqat WHOOP faktorlari: HRV, RHR, Recovery, Sleep, Strain, SpO2, RespRate
+    final history = _dailyHistory;
+
+    double? avgHRV;
+    int? avgRestingHR;
+    int? avgRecoveryScore;
+    double? avgSleepScore;
+    double? avgStrainScore;
+    double? avgSpO2;
+    double? avgRespiratoryRate;
+
+    if (history.isNotEmpty) {
+      // HRV
+      final hrvValues = history
+          .where((d) => d.avgHRV > 0)
+          .map((d) => d.avgHRV)
+          .toList();
+      if (hrvValues.isNotEmpty) {
+        avgHRV = hrvValues.reduce((a, b) => a + b) / hrvValues.length;
+      }
+
+      // Resting HR
+      final rhrValues = history
+          .where((d) => d.restingHR > 0)
+          .map((d) => d.restingHR.toDouble())
+          .toList();
+      if (rhrValues.isNotEmpty) {
+        avgRestingHR =
+            (rhrValues.reduce((a, b) => a + b) / rhrValues.length).round();
+      }
+
+      // Recovery score
+      final recoveryValues = history
+          .where((d) => d.recoveryScore > 0)
+          .map((d) => d.recoveryScore.toDouble())
+          .toList();
+      if (recoveryValues.isNotEmpty) {
+        avgRecoveryScore =
+            (recoveryValues.reduce((a, b) => a + b) / recoveryValues.length)
+                .round();
+      }
+
+      // Sleep score
+      final sleepValues = history
+          .where((d) => d.sleepScore != null && d.sleepScore! > 0)
+          .map((d) => d.sleepScore!.toDouble())
+          .toList();
+      if (sleepValues.isNotEmpty) {
+        avgSleepScore = sleepValues.reduce((a, b) => a + b) / sleepValues.length;
+      }
+
+      // Strain score
+      final strainValues = history
+          .where((d) => d.strainScore > 0)
+          .map((d) => d.strainScore)
+          .toList();
+      if (strainValues.isNotEmpty) {
+        avgStrainScore =
+            strainValues.reduce((a, b) => a + b) / strainValues.length;
+      }
+
+      // SpO2
+      final spo2Values = history
+          .where((d) => d.avgSpO2 != null && d.avgSpO2! > 0)
+          .map((d) => d.avgSpO2!)
+          .toList();
+      if (spo2Values.isNotEmpty) {
+        avgSpO2 = spo2Values.reduce((a, b) => a + b) / spo2Values.length;
+      }
+
+      // Nafas tezligi (uyqudagi)
+      final respValues = history
+          .where((d) => d.avgRespiratoryRate != null && d.avgRespiratoryRate! > 0)
+          .map((d) => d.avgRespiratoryRate!)
+          .toList();
+      if (respValues.isNotEmpty) {
+        avgRespiratoryRate =
+            respValues.reduce((a, b) => a + b) / respValues.length;
+      }
+    }
+
+    // Agar dailyHistory bo'sh bo'lsa — joriy sessiyadan fallback
+    avgHRV ??= _currentHRV;
+    avgRestingHR ??= _userProfile.restingHR > 0 ? _userProfile.restingHR : null;
+    avgRecoveryScore ??= _recoveryScore > 0 ? _recoveryScore : null;
+    avgSleepScore ??= _sleepScore > 0 ? _sleepScore.toDouble() : null;
+    avgStrainScore ??= _strainScore > 0 ? _strainScore : null;
+
+    final effRestingHR = avgRestingHR ?? _userProfile.restingHR;
 
     _biologicalAge = ageService.calculateBiologicalAge(
       chronologicalAge: _userProfile.age,
-      currentHRV: _currentHRV,
-      restingHR: _userProfile.restingHR,
-      recoveryScore: _recoveryScore,
-      sleepScore: _sleepScore > 0 ? _sleepScore.toDouble() : null,
-      strainScore: _strainScore,
-      avgHRV: _currentHRV,
-      avgRestingHR: _userProfile.restingHR,
+      currentHRV: avgHRV,
+      restingHR: effRestingHR,
+      recoveryScore: avgRecoveryScore,
+      sleepScore: avgSleepScore,
+      strainScore: avgStrainScore,
+      avgHRV: avgHRV,
+      avgRestingHR: avgRestingHR,
       recentSleepSessions: sleepSessions.isNotEmpty ? sleepSessions : null,
-      bmi: _userProfile.bmi,
-      avgSteps: _todaySteps,
+      avgSpO2: avgSpO2,
+      avgRespiratoryRate: avgRespiratoryRate,
+      daysOfData: math.max(history.length, sleepSessions.length),
     );
 
     notifyListeners();
@@ -220,8 +371,8 @@ class HealthDataProvider extends ChangeNotifier {
     return (ratio * 50.0).clamp(0.0, 100.0);
   }
 
-  /// Load historical daily summaries from backend (last [days] days, default 7)
-  Future<void> loadDailyHistory({int days = 7}) async {
+  /// Load historical daily summaries from backend (last [days] days, default 33)
+  Future<void> loadDailyHistory({int days = 33}) async {
     try {
       final now = DateTime.now();
       final start = now.subtract(Duration(days: days - 1));
@@ -520,7 +671,7 @@ class HealthDataProvider extends ChangeNotifier {
     
     // Add to sleep history
     _sleepHistory.add(_lastSleepSession!);
-    if (_sleepHistory.length > 30) { // Keep last 30 days
+    if (_sleepHistory.length > 60) { // Keep last 60 days (enough for age calc)
       _sleepHistory.removeAt(0);
     }
     

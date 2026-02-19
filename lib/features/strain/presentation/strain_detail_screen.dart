@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/health_data_provider.dart';
+import '../../../core/models/health_data.dart';
 import '../../../core/widgets/performance_ring.dart';
 import 'strain_trend_view_screen.dart';
-import 'dart:math' as math;
 
 class StrainDetailScreen extends StatefulWidget {
   const StrainDetailScreen({super.key});
@@ -48,23 +48,70 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
             : 0;
         final activeMinutes = healthData.todayActiveMinutes;
         
-        // Weekly strain history (last 7 days) - use real data only
+        // Weekly history (last 7 days) — real data from dailyHistory
+        final history = healthData.dailyHistory;
+        final now = DateTime.now();
+
+        // Helper: find DailySummary for a given daysAgo offset
+        DailySummary? findDay(int daysAgo) {
+          final date = DateTime(now.year, now.month, now.day)
+              .subtract(Duration(days: daysAgo));
+          try {
+            return history.firstWhere((s) =>
+                s.date.year == date.year &&
+                s.date.month == date.month &&
+                s.date.day == date.day);
+          } catch (_) {
+            return null;
+          }
+        }
+
+        // Index 0 = 6 days ago, index 6 = today
         final weeklyStrain = List<double>.generate(7, (i) {
-          // Use current strain value for all days if no historical data
-          return currentStrain > 0 ? currentStrain : 0;
+          final d = findDay(6 - i);
+          return d?.strainScore ?? (i == 6 ? currentStrain : 0.0);
         });
-        
-        // Use real data only - no random generation
-        final caloriesHist = List<double>.generate(7, (i) => caloriesBurned.toDouble());
-        final activeHist = List<double>.generate(7, (i) => activeMinutes.toDouble());
-        final avgHrHist = List<double>.generate(7, (i) => avgHR.toDouble());
-        final maxHrHist = List<double>.generate(7, (i) => (maxHR == 0 ? 0 : maxHR).toDouble());
+        final caloriesHist = List<double>.generate(7, (i) {
+          final d = findDay(6 - i);
+          return d?.calories ?? (i == 6 ? caloriesBurned.toDouble() : 0.0);
+        });
+        final activeHist = List<double>.generate(7, (i) {
+          final d = findDay(6 - i);
+          return d?.activeMinutes.toDouble() ??
+              (i == 6 ? activeMinutes.toDouble() : 0.0);
+        });
+        final avgHrHist = List<double>.generate(7, (i) {
+          final d = findDay(6 - i);
+          return d?.avgHR.toDouble() ?? (i == 6 ? avgHR.toDouble() : 0.0);
+        });
+        final maxHrHist = List<double>.generate(7, (i) {
+          final d = findDay(6 - i);
+          return d?.maxHR.toDouble() ?? (i == 6 ? maxHR.toDouble() : 0.0);
+        });
         
         // Generate HR trend from history (hourly averages)
         final hrTrend = _generateHourlyHRTrend(hrHistory);
         
-        // Get activities (TODO: track activities separately)
-        final activities = <Map<String, dynamic>>[];
+        // Build activities list from today's DailySummary + current activity
+        final todaySummary = healthData.lastDailySummary;
+        final rawActivities = todaySummary?.activities ?? [];
+        final activities = rawActivities.map((a) {
+          String typeLabel;
+          switch (a.type) {
+            case ActivityType.running:   typeLabel = 'Running';   break;
+            case ActivityType.cycling:   typeLabel = 'Cycling';   break;
+            case ActivityType.swimming:  typeLabel = 'Swimming';  break;
+            case ActivityType.workout:   typeLabel = 'Workout';   break;
+            case ActivityType.walking:   typeLabel = 'Walking';   break;
+            default:                     typeLabel = 'Activity';  break;
+          }
+          return <String, dynamic>{
+            'type': typeLabel,
+            'duration': a.activeMinutes,
+            'calories': a.calories.round(),
+            'avgHR': a.avgHeartRate ?? 0,
+          };
+        }).toList();
 
         return _buildContent(
           context,
@@ -147,11 +194,11 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
     // Show no data view if no strain
     if (currentStrain == 0) {
       return Scaffold(
-        backgroundColor: const Color(0xFF050813),
+        backgroundColor: Colors.black,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          title: const Text('Strain'),
+          title: const Text('Strain', style: TextStyle(fontSize: 14, letterSpacing: 1)),
           centerTitle: true,
         ),
         body: Center(
@@ -160,24 +207,24 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.flash_on_outlined, size: 80, color: Colors.grey.shade700),
+                Icon(Icons.flash_on_outlined, size: 64, color: const Color(0xFF333333)),
                 const SizedBox(height: 24),
-                Text(
+                const Text(
                   'NO STRAIN DATA',
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey.shade600,
-                    letterSpacing: 1.5,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF444444),
+                    letterSpacing: 2,
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                const Text(
                   'Connect your fitness device and start moving to track your daily strain.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade700,
+                    fontSize: 13,
+                    color: Color(0xFF444444),
                     height: 1.5,
                   ),
                 ),
@@ -189,22 +236,22 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+      backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'TODAY',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 1.5),
+          'STRAIN',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2),
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.info_outline, size: 22),
+            icon: const Icon(Icons.info_outline_rounded, size: 20, color: Color(0xFF666666)),
             onPressed: () {},
           ),
         ],
@@ -238,6 +285,8 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
         ),
             // Info Box
             _buildInfoBox(currentStrain, targetStrain),
+            // Today's Activities
+            _buildActivitiesCard(activities, cardColor),
             // Today's Strain Header
             _buildTodayHeader(),
             // Weekly Trends Header
@@ -430,53 +479,6 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
     return 'Maqsadga yetish uchun yana ${remaining.toStringAsFixed(1)} strain kerak.';
   }
 
-  Widget _buildMetrics(int caloriesBurned, int activeMinutes, int avgHR, int maxHR, double currentStrain, double targetStrain) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          _MetricTile(
-            icon: Icons.local_fire_department,
-            label: 'CALORIES',
-            value: '$caloriesBurned',
-            status: _getMetricStatus(caloriesBurned, 1000, 2000),
-            onTap: () {},
-          ),
-          const Divider(color: Color(0xFF1C2129), height: 1),
-          _MetricTile(
-            icon: Icons.timer,
-            label: 'ACTIVE MINUTES',
-            value: '$activeMinutes',
-            status: _getMetricStatus(activeMinutes, 30, 60),
-            onTap: () {},
-          ),
-          const Divider(color: Color(0xFF1C2129), height: 1),
-          _MetricTile(
-            icon: Icons.favorite,
-            label: 'AVERAGE HR',
-            value: '$avgHR bpm',
-            status: _getMetricStatus(avgHR, 60, 80),
-            onTap: () {},
-          ),
-          const Divider(color: Color(0xFF1C2129), height: 1),
-          _MetricTile(
-            icon: Icons.trending_up,
-            label: 'MAX HR',
-            value: '$maxHR bpm',
-            status: _getMetricStatus(maxHR, 150, 180),
-            onTap: () {},
-          ),
-        ],
-      ),
-    );
-  }
-
-  String? _getMetricStatus(num value, num min, num max) {
-    if (value >= max) return 'optimal';
-    if (value >= min) return 'sufficient';
-    return 'poor';
-  }
-
   Widget _buildInfoBox(double currentStrain, double targetStrain) {
     return Container(
       margin: const EdgeInsets.all(16),
@@ -615,7 +617,7 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
                   title: 'AVERAGE HR',
                   value: '$avgHR',
                   unit: 'bpm',
-                  icon: Icons.favorite,
+                  icon: Icons.favorite_rounded,
                   iconColor: const Color(0xFFEF4444),
                   cardColor: cardColor,
                   onTap: () => openTrend('AVERAGE HR', avgHrHist),
@@ -627,7 +629,7 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
                   title: 'MAX HR',
                   value: '$maxHR',
                   unit: 'bpm',
-                  icon: Icons.trending_up,
+                  icon: Icons.flash_on_rounded,
                   iconColor: const Color(0xFF6366F1),
                   cardColor: cardColor,
                   onTap: () => openTrend('MAX HR', maxHrHist),
@@ -660,6 +662,121 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
         activeMinutes: activeMinutes,
         avgHR: avgHR,
         maxHR: maxHR,
+      ),
+    );
+  }
+
+  Widget _buildActivitiesCard(List<Map<String, dynamic>> activities, Color cardColor) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Row(
+                children: [
+                  Icon(Icons.directions_run,
+                      color: Color(0xFF00E0FF), size: 16),
+                  SizedBox(width: 8),
+                  Text(
+                    "TODAY'S ACTIVITIES",
+                    style: TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 1.6,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (activities.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                child: Row(
+                  children: [
+                    Icon(Icons.bar_chart,
+                        color: Colors.grey.shade700, size: 22),
+                    const SizedBox(width: 10),
+                    Text(
+                      'No activities recorded today',
+                      style: TextStyle(
+                          color: Colors.grey.shade600, fontSize: 13),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...activities.map((a) {
+                final type = a['type'] as String;
+                final dur = a['duration'] as int;
+                final cal = a['calories'] as int;
+                final hr = a['avgHR'] as int;
+                return Column(
+                  children: [
+                    const Divider(
+                        color: Color(0xFF1A1A1A), height: 1, indent: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(0xFF00E0FF).withOpacity(0.12),
+                            ),
+                            child: const Icon(Icons.flash_on,
+                                color: Color(0xFF00E0FF), size: 18),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  type,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${dur}min${hr > 0 ? '  •  $hr bpm avg' : ''}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '$cal kcal',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF00E0FF),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }),
+            const SizedBox(height: 4),
+          ],
+        ),
       ),
     );
   }
@@ -742,119 +859,72 @@ class _StrainMetricCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: const Color(0xFF10141A),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: iconColor, size: 20),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: iconColor.withOpacity(0.12),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 16),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontSize: 11, color: Colors.grey, letterSpacing: 1.2),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey,
+                      letterSpacing: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                Icon(Icons.chevron_right, size: 16, color: Colors.grey.shade700),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
                 Flexible(
                   child: Text(
                     value,
-                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w300),
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w300,
+                      color: Colors.white,
+                      letterSpacing: -0.5,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 6),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    unit,
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                const SizedBox(width: 4),
+                Text(
+                  unit,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade500,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final String? status;
-  final VoidCallback onTap;
-
-  const _MetricTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.status,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Row(
-          children: [
-            Icon(icon, color: Colors.grey.shade500, size: 20),
-            const SizedBox(width: 12),
-            Text(label, style: const TextStyle(fontSize: 13, letterSpacing: 0.3)),
-            const Spacer(),
-            if (status != null) _StatusBars(status: status!),
-            if (status != null) const SizedBox(width: 12),
-            Text(
-              value,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusBars extends StatelessWidget {
-  final String status;
-  const _StatusBars({required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _bar(status == 'poor', const Color(0xFFF5A623)),
-        const SizedBox(width: 3),
-        _bar(status == 'sufficient', Colors.grey.shade600),
-        const SizedBox(width: 3),
-        _bar(status == 'optimal', const Color(0xFF2ECC71)),
-      ],
-    );
-  }
-
-  Widget _bar(bool active, Color color) {
-    return Container(
-      width: active ? 20 : 14,
-      height: 5,
-      decoration: BoxDecoration(
-        color: active ? color : const Color(0xFF1C2129),
-        borderRadius: BorderRadius.circular(2),
       ),
     );
   }
@@ -985,7 +1055,7 @@ class _WeeklyBarChartState extends State<_WeeklyBarChart> {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: widget.maxY / 4,
-                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: widget.data.asMap().entries.map((e) {
@@ -998,7 +1068,7 @@ class _WeeklyBarChartState extends State<_WeeklyBarChart> {
                         toY: e.value > 0 ? e.value : 0.1,
                         color: isTouched 
                             ? widget.barColor.withOpacity(0.8)
-                            : (isLast ? widget.barColor : const Color(0xFF1C2129)),
+                            : (isLast ? widget.barColor : const Color(0xFF1A1A1A)),
                         width: isTouched ? 28 : 24,
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                       ),
@@ -1087,13 +1157,13 @@ class _StrainPerformanceDetail extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        _DetailRow(label: 'Calories', value: '$caloriesBurned kcal', icon: Icons.local_fire_department),
+        _DetailRow(label: 'Calories', value: '$caloriesBurned kcal', icon: Icons.local_fire_department_rounded),
         const SizedBox(height: 12),
-        _DetailRow(label: 'Active Minutes', value: '$activeMinutes min', icon: Icons.timer),
+        _DetailRow(label: 'Active Minutes', value: '$activeMinutes min', icon: Icons.timer_rounded),
         const SizedBox(height: 12),
-        _DetailRow(label: 'Average HR', value: '$avgHR bpm', icon: Icons.favorite),
+        _DetailRow(label: 'Average HR', value: '$avgHR bpm', icon: Icons.favorite_rounded),
         const SizedBox(height: 12),
-        _DetailRow(label: 'Max HR', value: '$maxHR bpm', icon: Icons.trending_up),
+        _DetailRow(label: 'Max HR', value: '$maxHR bpm', icon: Icons.flash_on_rounded),
         const SizedBox(height: 24),
         Text(
           _getStrainAdvice(currentStrain, targetStrain),
@@ -1144,202 +1214,4 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.iconColor,
-    required this.label,
-    required this.value,
-    required this.unit,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String label;
-  final String value;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).cardColor;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: iconColor, size: 24),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.grey,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  unit,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActivityItem extends StatelessWidget {
-  const _ActivityItem({
-    required this.icon,
-    required this.type,
-    required this.strain,
-    required this.duration,
-    required this.calories,
-  });
-
-  final IconData icon;
-  final String type;
-  final double strain;
-  final String duration;
-  final int calories;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF00E0FF).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: const Color(0xFF00E0FF), size: 24),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  type,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$duration • $calories kcal',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                strain.toStringAsFixed(1),
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF00E0FF),
-                ),
-              ),
-              const Text(
-                'strain',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Colors.grey,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HRZoneBar extends StatelessWidget {
-  const _HRZoneBar({
-    required this.label,
-    required this.percent,
-    required this.color,
-  });
-
-  final String label;
-  final double percent;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 11, color: Colors.grey),
-            ),
-          ),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: percent,
-                backgroundColor: Colors.grey.shade800,
-                valueColor: AlwaysStoppedAnimation<Color>(color),
-                minHeight: 8,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 40,
-            child: Text(
-              '${(percent * 100).toInt()}%',
-              textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 

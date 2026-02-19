@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/auth_token_storage.dart';
 import '../../../main.dart';
+import '../../setup/presentation/setup_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, required this.onToggle});
@@ -44,9 +46,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       await AuthTokenStorage.instance.saveToken(token);
 
+      // Clear profile_complete so SetupScreen is shown
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('profile_complete', false);
+
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainShell()),
+        MaterialPageRoute(builder: (_) => const SetupScreen()),
         (route) => false,
       );
     } on DioException catch (e) {

@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 import '../../../core/providers/health_data_provider.dart';
 import '../../../core/models/health_data.dart';
 import '../../../core/widgets/performance_ring.dart';
+import '../../../core/widgets/metric_lock_overlay.dart';
+import '../../../core/services/metric_unlock_service.dart';
 import 'recovery_trend_view_screen.dart';
-import 'dart:math' as math;
 
 class RecoveryDetailScreen extends StatefulWidget {
   const RecoveryDetailScreen({super.key});
@@ -34,49 +35,94 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
     
     return Consumer<HealthDataProvider>(
       builder: (context, healthData, child) {
-        // Get real data from provider
+        final history = healthData.dailyHistory;
+        final now = DateTime.now();
+
+        // Helper: find DailySummary for N days ago
+        DailySummary? findDay(int daysAgo) {
+          final target = DateTime(now.year, now.month, now.day)
+              .subtract(Duration(days: daysAgo));
+          try {
+            return history.firstWhere((s) =>
+                s.date.year == target.year &&
+                s.date.month == target.month &&
+                s.date.day == target.day);
+          } catch (_) {
+            return null;
+          }
+        }
+
+        // ── Personal temperature baseline (30-day rolling avg) ───────────────
+        // Priority 1: tempHistory readings from last 30 days
+        double tempBaseline = 36.5; // universal fallback
+        final recentTemps = healthData.tempHistory
+            .where((r) => r.timestamp
+                .isAfter(now.subtract(const Duration(days: 30))))
+            .map((r) => r.celsius)
+            .toList();
+        if (recentTemps.isNotEmpty) {
+          tempBaseline =
+              recentTemps.reduce((a, b) => a + b) / recentTemps.length;
+        } else {
+          // Priority 2: dailyHistory avg temperatures
+          final histTemps = history
+              .where((d) => d.avgTemperature != null && d.avgTemperature! > 30)
+              .map((d) => d.avgTemperature!)
+              .toList();
+          if (histTemps.isNotEmpty) {
+            tempBaseline =
+                histTemps.reduce((a, b) => a + b) / histTemps.length;
+          }
+        }
+
+        // ── Today's values ───────────────────────────────────────────────────
         final recoveryScore = healthData.recoveryScore;
-        // HRV should be RMSSD (typically 20-100ms), clamp to reasonable range
         final hrvRaw = healthData.currentHRV ?? 0.0;
-        final hrv = hrvRaw.clamp(0.0, 100.0).round(); // Clamp HRV to 0-100ms range
+        final hrv = hrvRaw.clamp(0.0, 100.0).round();
         final restingHR = healthData.userProfile.restingHR;
         final respiratoryRate = healthData.currentRespiratoryRate ?? 0.0;
-        final skinTemp = healthData.currentTemperature != null 
-            ? (healthData.currentTemperature! - 36.5) 
+        final skinTemp = healthData.currentTemperature != null
+            ? (healthData.currentTemperature! - tempBaseline)
             : 0.0;
-        
-        // Weekly recovery history (last 7 days) - use real data from sleep sessions
-        final now = DateTime.now();
+
+        // ── Weekly histories from dailyHistory ───────────────────────────────
+        // index 0 = 6 days ago … index 6 = today
         final weeklyRecovery = List<int>.generate(7, (i) {
-          final date = DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i));
-          // Try to get recovery from sleep sessions (recovery is calculated after sleep)
-          SleepSession? session;
-          try {
-            session = healthData.weeklySleepSessions.firstWhere(
-              (s) {
-                final sDate = DateTime(s.bedTime.year, s.bedTime.month, s.bedTime.day);
-                return sDate.isAtSameMomentAs(date);
-              },
-            );
-          } catch (e) {
-            session = null;
-          }
-          // If session exists, use its recovery score (estimated from sleep performance)
-          if (session != null) {
-            // Recovery is typically 60-100% based on sleep quality
-            return (session.sleepPerformance * 0.8 + 20).round().clamp(0, 100);
-          }
-          // If no session, use current recovery score with slight variation
-          return recoveryScore > 0 ? (recoveryScore - (i * 3)).clamp(0, 100) : 0;
+          final d = findDay(6 - i);
+          if (d != null && d.recoveryScore > 0) return d.recoveryScore;
+          return i == 6 ? recoveryScore : 0;
         });
+
         final weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-        // Use real data from provider - no mock data
         final metricLabels = dayLabels;
-        // Get real weekly data from provider if available
-        final hrvHist = List<double>.generate(7, (i) => hrv.toDouble());
-        final restingHist = List<double>.generate(7, (i) => restingHR.toDouble());
-        final respHist = List<double>.generate(7, (i) => respiratoryRate);
-        final tempHist = List<double>.generate(7, (i) => skinTemp);
+
+        final hrvHist = List<double>.generate(7, (i) {
+          final d = findDay(6 - i);
+          if (d != null && d.avgHRV > 0) return d.avgHRV.clamp(0.0, 100.0);
+          return i == 6 ? hrv.toDouble() : 0.0;
+        });
+
+        final restingHist = List<double>.generate(7, (i) {
+          final d = findDay(6 - i);
+          if (d != null && d.restingHR > 0) return d.restingHR.toDouble();
+          return i == 6 ? restingHR.toDouble() : 0.0;
+        });
+
+        final respHist = List<double>.generate(7, (i) {
+          final d = findDay(6 - i);
+          if (d?.avgRespiratoryRate != null && d!.avgRespiratoryRate! > 0) {
+            return d.avgRespiratoryRate!;
+          }
+          return i == 6 ? respiratoryRate : 0.0;
+        });
+
+        final tempHist = List<double>.generate(7, (i) {
+          final d = findDay(6 - i);
+          if (d?.avgTemperature != null && d!.avgTemperature! > 30) {
+            return d.avgTemperature! - tempBaseline;
+          }
+          return i == 6 ? skinTemp : 0.0;
+        });
         
         return _buildContent(
           context, 
@@ -119,11 +165,11 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
     // Show no data view if no recovery score
     if (recoveryScore == 0) {
       return Scaffold(
-        backgroundColor: const Color(0xFF050813),
+        backgroundColor: Colors.black,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          title: const Text('Recovery'),
+          title: const Text('Recovery', style: TextStyle(fontSize: 14, letterSpacing: 1)),
           centerTitle: true,
         ),
         body: Center(
@@ -132,24 +178,24 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.favorite_outline, size: 80, color: Colors.grey.shade700),
+                Icon(Icons.battery_charging_full_outlined, size: 64, color: const Color(0xFF333333)),
                 const SizedBox(height: 24),
-                Text(
+                const Text(
                   'NO RECOVERY DATA',
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey.shade600,
-                    letterSpacing: 1.5,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF444444),
+                    letterSpacing: 2,
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                const Text(
                   'Connect your fitness device and track your sleep to see your recovery score.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade700,
+                    fontSize: 13,
+                    color: Color(0xFF444444),
                     height: 1.5,
                   ),
                 ),
@@ -161,22 +207,22 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+      backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'TODAY',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 1.5),
+          'RECOVERY',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2),
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.info_outline, size: 22),
+            icon: const Icon(Icons.info_outline_rounded, size: 20, color: Color(0xFF666666)),
             onPressed: () {},
           ),
         ],
@@ -184,13 +230,24 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
+            // Kalibrlash banneri
+            if (healthData.daysOfData < MetricUnlockService.kRecoveryDays)
+              _RecoveryCalibrationBanner(daysCollected: healthData.daysOfData),
+
             // Recovery Score Ring
-            GestureDetector(
-              onTap: () => _openRecoveryPerformance(recoveryScore, hrv, restingHR, respiratoryRate, skinTemp),
-              child: PerformanceRing(
-                score: recoveryScore,
-                label: 'RECOVERY',
-                subtitle: _getRecoveryStatus(recoveryScore),
+            MetricLockOverlay(
+              daysCollected: healthData.daysOfData,
+              requiredDays: MetricUnlockService.kRecoveryDays,
+              metricName: 'Recovery Score',
+              metricIcon: '🔋',
+              borderRadius: BorderRadius.circular(100),
+              child: GestureDetector(
+                onTap: () => _openRecoveryPerformance(recoveryScore, hrv, restingHR, respiratoryRate, skinTemp),
+                child: PerformanceRing(
+                  score: recoveryScore,
+                  label: 'RECOVERY',
+                  subtitle: _getRecoveryStatus(recoveryScore),
+                ),
               ),
             ),
         // Key Metrics Grid (2x2)
@@ -293,31 +350,31 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
       child: Column(
         children: [
           _MetricTile(
-            icon: Icons.favorite,
+            icon: Icons.show_chart_rounded,
             label: 'HRV',
             value: '$hrv ms',
             status: _getMetricStatus(hrv, 50, 80),
             onTap: () {},
           ),
-          const Divider(color: Color(0xFF1C2129), height: 1),
+          const Divider(color: Color(0xFF1A1A1A), height: 1),
           _MetricTile(
-            icon: Icons.monitor_heart,
+            icon: Icons.favorite_rounded,
             label: 'RESTING HR',
             value: '$restingHR bpm',
             status: _getMetricStatus(restingHR, 60, 70, reverse: true),
             onTap: () {},
           ),
-          const Divider(color: Color(0xFF1C2129), height: 1),
+          const Divider(color: Color(0xFF1A1A1A), height: 1),
           _MetricTile(
-            icon: Icons.air,
+            icon: Icons.air_rounded,
             label: 'RESPIRATORY RATE',
             value: '${respiratoryRate.toStringAsFixed(1)}/min',
             status: _getMetricStatus(respiratoryRate.round(), 12, 18),
             onTap: () {},
           ),
-          const Divider(color: Color(0xFF1C2129), height: 1),
+          const Divider(color: Color(0xFF1A1A1A), height: 1),
           _MetricTile(
-            icon: Icons.thermostat,
+            icon: Icons.thermostat_rounded,
             label: 'SKIN TEMPERATURE',
             value: '+${skinTemp.toStringAsFixed(1)}°C',
             status: _getMetricStatus(skinTemp.round(), 0, 1),
@@ -424,6 +481,9 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
     List<double> tempHist,
     List<String> labels,
   ) {
+    // daysOfData ni contextdan olish
+    final days = context.read<HealthDataProvider>().daysOfData;
+
     void openTrend(String title, List<double> values) {
       Navigator.push(
         context,
@@ -444,27 +504,41 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
           // First row: HRV and Resting HR
           Row(
             children: [
+              // HRV – 3 kun
               Expanded(
-                child: _RecoveryMetricCard(
-                  title: 'HRV',
-                  value: '$hrv',
-                  unit: 'ms',
-                  icon: Icons.favorite,
-                  iconColor: const Color(0xFFEF4444),
-                  cardColor: cardColor,
-                  onTap: () => openTrend('HRV', hrvHist),
+                child: MetricLockMini(
+                  daysCollected: days,
+                  requiredDays: MetricUnlockService.kHRVDays,
+                  metricName: 'HRV',
+                  borderRadius: BorderRadius.circular(12),
+                  child: _RecoveryMetricCard(
+                    title: 'HRV',
+                    value: days >= MetricUnlockService.kHRVDays ? '$hrv' : '--',
+                    unit: 'ms',
+                    icon: Icons.show_chart_rounded,
+                    iconColor: const Color(0xFFEF4444),
+                    cardColor: cardColor,
+                    onTap: () => openTrend('HRV', hrvHist),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
+              // Resting HR – 3 kun
               Expanded(
-                child: _RecoveryMetricCard(
-                  title: 'RESTING HR',
-                  value: '$restingHR',
-                  unit: 'bpm',
-                  icon: Icons.monitor_heart,
-                  iconColor: const Color(0xFF22D3EE),
-                  cardColor: cardColor,
-                  onTap: () => openTrend('RESTING HR', restingHist),
+                child: MetricLockMini(
+                  daysCollected: days,
+                  requiredDays: MetricUnlockService.kRHRDays,
+                  metricName: 'Resting HR',
+                  borderRadius: BorderRadius.circular(12),
+                  child: _RecoveryMetricCard(
+                    title: 'RESTING HR',
+                    value: days >= MetricUnlockService.kRHRDays ? '$restingHR' : '--',
+                    unit: 'bpm',
+                    icon: Icons.favorite_rounded,
+                    iconColor: const Color(0xFF22D3EE),
+                    cardColor: cardColor,
+                    onTap: () => openTrend('RESTING HR', restingHist),
+                  ),
                 ),
               ),
             ],
@@ -473,27 +547,45 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
           // Second row: Respiratory Rate and Skin Temperature
           Row(
             children: [
+              // Respiratory Rate – 3 kun
               Expanded(
-                child: _RecoveryMetricCard(
-                  title: 'RESPIRATORY RATE',
-                  value: respiratoryRate.toStringAsFixed(1),
-                  unit: '/min',
-                  icon: Icons.air,
-                  iconColor: const Color(0xFF10B981),
-                  cardColor: cardColor,
-                  onTap: () => openTrend('RESPIRATORY RATE', respHist),
+                child: MetricLockMini(
+                  daysCollected: days,
+                  requiredDays: MetricUnlockService.kRespiratoryRateDays,
+                  metricName: 'Nafas Olish',
+                  borderRadius: BorderRadius.circular(12),
+                  child: _RecoveryMetricCard(
+                    title: 'RESPIRATORY RATE',
+                    value: days >= MetricUnlockService.kRespiratoryRateDays
+                        ? respiratoryRate.toStringAsFixed(1)
+                        : '--',
+                    unit: '/min',
+                    icon: Icons.air_rounded,
+                    iconColor: const Color(0xFF10B981),
+                    cardColor: cardColor,
+                    onTap: () => openTrend('RESPIRATORY RATE', respHist),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
+              // Skin Temperature – 30 kun
               Expanded(
-                child: _RecoveryMetricCard(
-                  title: 'SKIN TEMPERATURE',
-                  value: '+${skinTemp.toStringAsFixed(1)}',
-                  unit: '°C',
-                  icon: Icons.thermostat,
-                  iconColor: const Color(0xFFF59E0B),
-                  cardColor: cardColor,
-                  onTap: () => openTrend('SKIN TEMPERATURE', tempHist),
+                child: MetricLockMini(
+                  daysCollected: days,
+                  requiredDays: MetricUnlockService.kTemperatureDays,
+                  metricName: 'Harorat',
+                  borderRadius: BorderRadius.circular(12),
+                  child: _RecoveryMetricCard(
+                    title: 'SKIN TEMPERATURE',
+                    value: days >= MetricUnlockService.kTemperatureDays
+                        ? '+${skinTemp.toStringAsFixed(1)}'
+                        : '--',
+                    unit: '°C',
+                    icon: Icons.thermostat_rounded,
+                    iconColor: const Color(0xFFF59E0B),
+                    cardColor: cardColor,
+                    onTap: () => openTrend('SKIN TEMPERATURE', tempHist),
+                  ),
                 ),
               ),
             ],
@@ -604,44 +696,66 @@ class _RecoveryMetricCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: const Color(0xFF10141A),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: iconColor, size: 20),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: iconColor.withOpacity(0.12),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 16),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontSize: 11, color: Colors.grey, letterSpacing: 1.2),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey,
+                      letterSpacing: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                Icon(Icons.chevron_right, size: 16, color: Colors.grey.shade700),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
                 Flexible(
                   child: Text(
                     value,
-                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w300),
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w300,
+                      color: Colors.white,
+                      letterSpacing: -0.5,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 6),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    unit,
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                const SizedBox(width: 4),
+                Text(
+                  unit,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade500,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -713,9 +827,9 @@ class _StatusBars extends StatelessWidget {
   Widget _bar(bool active, Color color) {
     return Container(
       width: active ? 20 : 14,
-      height: 5,
+      height: 4,
       decoration: BoxDecoration(
-        color: active ? color : const Color(0xFF1C2129),
+        color: active ? color : const Color(0xFF1A1A1A),
         borderRadius: BorderRadius.circular(2),
       ),
     );
@@ -755,7 +869,8 @@ class _WeeklyBarChartState extends State<_WeeklyBarChart> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFF10141A),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -765,7 +880,7 @@ class _WeeklyBarChartState extends State<_WeeklyBarChart> {
             children: [
               Text(
                 widget.title,
-                style: const TextStyle(fontSize: 11, color: Colors.grey, letterSpacing: 1.2),
+                style: const TextStyle(fontSize: 10, color: Color(0xFF666666), letterSpacing: 1.5, fontWeight: FontWeight.w600),
               ),
               GestureDetector(
                 onTap: () {
@@ -848,7 +963,7 @@ class _WeeklyBarChartState extends State<_WeeklyBarChart> {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: widget.maxY / 4,
-                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 0.5),
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: widget.data.asMap().entries.map((e) {
@@ -861,7 +976,7 @@ class _WeeklyBarChartState extends State<_WeeklyBarChart> {
                         toY: e.value > 0 ? e.value : 0.1,
                         color: isTouched 
                             ? widget.barColor.withOpacity(0.8)
-                            : (isLast ? widget.barColor : const Color(0xFF1C2129)),
+                            : (isLast ? widget.barColor : const Color(0xFF1A1A1A)),
                         width: isTouched ? 28 : 24,
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                       ),
@@ -938,13 +1053,13 @@ class _RecoveryPerformanceDetail extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        _DetailRow(label: 'HRV', value: '$hrv ms', icon: Icons.favorite),
+        _DetailRow(label: 'HRV', value: '$hrv ms', icon: Icons.show_chart_rounded),
         const SizedBox(height: 12),
-        _DetailRow(label: 'Resting HR', value: '$restingHR bpm', icon: Icons.monitor_heart),
+        _DetailRow(label: 'Resting HR', value: '$restingHR bpm', icon: Icons.favorite_rounded),
         const SizedBox(height: 12),
-        _DetailRow(label: 'Respiratory Rate', value: '${respiratoryRate.toStringAsFixed(1)}/min', icon: Icons.air),
+        _DetailRow(label: 'Respiratory Rate', value: '${respiratoryRate.toStringAsFixed(1)}/min', icon: Icons.air_rounded),
         const SizedBox(height: 12),
-        _DetailRow(label: 'Skin Temperature', value: '+${skinTemp.toStringAsFixed(1)}°C', icon: Icons.thermostat),
+        _DetailRow(label: 'Skin Temperature', value: '+${skinTemp.toStringAsFixed(1)}°C', icon: Icons.thermostat_rounded),
         const SizedBox(height: 24),
         Text(
           _getRecoveryAdvice(recoveryScore),
@@ -992,6 +1107,86 @@ class _DetailRow extends StatelessWidget {
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+/// Recovery ekrani uchun kalibrlash banneri
+// ─────────────────────────────────────────────────────────────────────────────
+class _RecoveryCalibrationBanner extends StatelessWidget {
+  final int daysCollected;
+  const _RecoveryCalibrationBanner({required this.daysCollected});
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = MetricUnlockService.kRecoveryDays - daysCollected;
+    final progress = daysCollected / MetricUnlockService.kRecoveryDays;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF10141A),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFF00D47E).withOpacity(0.15),
+          width: 0.5,
+        ),
+      ),
+      child: Row(
+        children: [
+          // Circular progress
+          SizedBox(
+            width: 42,
+            height: 42,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CircularProgressIndicator(
+                  value: progress.clamp(0.0, 1.0),
+                  strokeWidth: 3,
+                  backgroundColor: Colors.white.withOpacity(0.08),
+                  valueColor: const AlwaysStoppedAnimation(Color(0xFF00D47E)),
+                ),
+                Text(
+                  '$daysCollected',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Recovery $remaining kun keyin ochiladi',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '3 kunlik HRV baseline kerak',
+                  style: TextStyle(
+                    color: Colors.grey.shade500,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.lock_outline, color: Color(0xFF00D47E), size: 18),
+        ],
+      ),
     );
   }
 }

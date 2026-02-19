@@ -73,7 +73,7 @@ class _ColorSelectionScreenState extends State<ColorSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050813),
+      backgroundColor: const Color(0xFF000000),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -213,7 +213,7 @@ class _ColorSelectionScreenState extends State<ColorSelectionScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0B1020),
+                    color: const Color(0xFF10141A),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(

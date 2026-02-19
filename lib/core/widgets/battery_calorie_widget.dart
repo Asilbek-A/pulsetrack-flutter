@@ -24,7 +24,7 @@ class BatteryCalorieWidget extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C2128),
+        color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -34,7 +34,7 @@ class BatteryCalorieWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'CALORIES',
+                'YOQILGAN KALORIYA',
                 style: TextStyle(
                   fontSize: 11,
                   letterSpacing: 2,
@@ -117,7 +117,7 @@ class BatteryCalorieWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Qolgan: ${remaining.toStringAsFixed(0)} kcal',
+                'Maqsadga: ${remaining.toStringAsFixed(0)} kcal qoldi',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey.shade400,

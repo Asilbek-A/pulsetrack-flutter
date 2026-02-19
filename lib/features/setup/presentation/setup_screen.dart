@@ -45,7 +45,7 @@ class _SetupScreenState extends State<SetupScreen> {
             colorScheme: const ColorScheme.dark(
               primary: Color(0xFF00E0FF),
               onPrimary: Colors.white,
-              surface: Color(0xFF0B1020),
+              surface: Color(0xFF10141A),
               onSurface: Colors.white,
             ),
           ),
@@ -112,7 +112,7 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050813),
+      backgroundColor: const Color(0xFF000000),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -174,7 +174,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFF0B1020),
+                    fillColor: const Color(0xFF10141A),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -195,7 +195,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFF0B1020),
+                    fillColor: const Color(0xFF10141A),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -217,7 +217,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFF0B1020),
+                    fillColor: const Color(0xFF10141A),
                     suffixIcon: const Icon(Icons.calendar_today),
                   ),
                   onTap: _selectBirthDate,
@@ -240,7 +240,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFF0B1020),
+                    fillColor: const Color(0xFF10141A),
                   ),
                   items: const [
                     DropdownMenuItem(value: 'Erkak', child: Text('Erkak')),
@@ -269,7 +269,7 @@ class _SetupScreenState extends State<SetupScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           filled: true,
-                          fillColor: const Color(0xFF0B1020),
+                          fillColor: const Color(0xFF10141A),
                         ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
@@ -294,7 +294,7 @@ class _SetupScreenState extends State<SetupScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           filled: true,
-                          fillColor: const Color(0xFF0B1020),
+                          fillColor: const Color(0xFF10141A),
                         ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {

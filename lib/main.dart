@@ -12,7 +12,6 @@ import 'features/health/presentation/health_screen.dart';
 import 'features/activity/presentation/activity_screen.dart';
 import 'features/community/presentation/community_screen.dart';
 import 'features/profile/presentation/profile_screen.dart';
-import 'features/device/presentation/device_screen.dart';
 import 'features/auth/presentation/auth_shell.dart';
 import 'features/permissions/presentation/permissions_screen.dart';
 import 'features/setup/presentation/setup_screen.dart';
@@ -173,25 +172,17 @@ class _MainShellState extends State<MainShell> {
         index: _currentIndex,
         children: _screens,
       ),
-      bottomNavigationBar: _PulseBottomNav(
+      bottomNavigationBar: _WhoopBottomNav(
         currentIndex: _currentIndex,
         onTap: (i) => setState(() => _currentIndex = i),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const DeviceScreen()),
-          );
-        },
-        icon: const Icon(Icons.watch),
-        label: const Text('Device'),
       ),
     );
   }
 }
 
-class _PulseBottomNav extends StatelessWidget {
-  const _PulseBottomNav({
+/// WHOOP-style bottom navigation bar
+class _WhoopBottomNav extends StatelessWidget {
+  const _WhoopBottomNav({
     required this.currentIndex,
     required this.onTap,
   });
@@ -201,48 +192,59 @@ class _PulseBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF050813),
+        color: Color(0xFF000000),
         border: Border(
-          top: BorderSide(color: Color(0xFF151925)),
+          top: BorderSide(color: Color(0xFF1A1A1A), width: 0.5),
         ),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: EdgeInsets.only(
+        top: 8,
+        bottom: bottomPadding > 0 ? bottomPadding : 8,
+        left: 8,
+        right: 8,
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _NavItem(
-            label: 'Home',
-            icon: Icons.home_outlined,
+          _WhoopNavItem(
+            label: 'OVERVIEW',
+            icon: Icons.grid_view_rounded,
+            activeIcon: Icons.grid_view_rounded,
             index: 0,
             currentIndex: currentIndex,
             onTap: onTap,
           ),
-          _NavItem(
-            label: 'Health',
-            icon: Icons.favorite_outline,
+          _WhoopNavItem(
+            label: 'HEALTH',
+            icon: Icons.monitor_heart_outlined,
+            activeIcon: Icons.monitor_heart,
             index: 1,
             currentIndex: currentIndex,
             onTap: onTap,
           ),
-          _NavItem(
-            label: 'Activity',
-            icon: Icons.directions_run,
+          _WhoopNavItem(
+            label: 'COACHING',
+            icon: Icons.fitness_center_outlined,
+            activeIcon: Icons.fitness_center,
             index: 2,
             currentIndex: currentIndex,
             onTap: onTap,
           ),
-          _NavItem(
-            label: 'Community',
-            icon: Icons.groups_2_outlined,
+          _WhoopNavItem(
+            label: 'COMMUNITY',
+            icon: Icons.people_outline_rounded,
+            activeIcon: Icons.people_rounded,
             index: 3,
             currentIndex: currentIndex,
             onTap: onTap,
           ),
-          _NavItem(
-            label: 'More',
-            icon: Icons.menu,
+          _WhoopNavItem(
+            label: 'MORE',
+            icon: Icons.more_horiz_rounded,
+            activeIcon: Icons.more_horiz_rounded,
             index: 4,
             currentIndex: currentIndex,
             onTap: onTap,
@@ -253,10 +255,11 @@ class _PulseBottomNav extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({
+class _WhoopNavItem extends StatelessWidget {
+  const _WhoopNavItem({
     required this.label,
     required this.icon,
+    required this.activeIcon,
     required this.index,
     required this.currentIndex,
     required this.onTap,
@@ -264,6 +267,7 @@ class _NavItem extends StatelessWidget {
 
   final String label;
   final IconData icon;
+  final IconData activeIcon;
   final int index;
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -271,24 +275,33 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isActive = index == currentIndex;
-    final color = isActive ? const Color(0xFF00E0FF) : Colors.grey;
+    final color = isActive ? Colors.white : const Color(0xFF666666);
 
     return GestureDetector(
       onTap: () => onTap(index),
       behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
+      child: SizedBox(
+        width: 64,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isActive ? activeIcon : icon,
               color: color,
+              size: 22,
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+                color: color,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

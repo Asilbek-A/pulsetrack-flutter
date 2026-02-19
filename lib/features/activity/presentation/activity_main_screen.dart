@@ -64,7 +64,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
   Widget build(BuildContext context) {
     if (_isCheckingColor) {
       return const Scaffold(
-        backgroundColor: Color(0xFF050813),
+        backgroundColor: Color(0xFF000000),
         body: Center(
           child: CircularProgressIndicator(),
         ),
@@ -76,7 +76,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
 
   Widget _buildMainContent(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050813),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -359,7 +359,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             Container(
               padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
-                color: const Color(0xFF0B1020),
+                color: const Color(0xFF10141A),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -410,29 +410,38 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1020),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3), width: 1),
+        color: const Color(0xFF10141A),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF1A1F2A), width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 12),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color.withOpacity(0.15),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(height: 14),
           Text(
             value,
             style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+              fontSize: 26,
+              fontWeight: FontWeight.w300,
+              letterSpacing: -0.5,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            label,
+            label.toUpperCase(),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10,
               color: Colors.grey.shade500,
-              letterSpacing: 0.5,
+              letterSpacing: 1,
             ),
           ),
         ],
@@ -462,22 +471,22 @@ class _WorkoutTypeCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF0B1020),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF1C2129), width: 1),
+          color: const Color(0xFF10141A),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1F2A), width: 0.5),
         ),
         child: Row(
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 50,
+              height: 50,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(12),
+                shape: BoxShape.circle,
+                color: color.withOpacity(0.15),
               ),
-              child: Icon(icon, color: color, size: 28),
+              child: Icon(icon, color: color, size: 24),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -487,16 +496,16 @@ class _WorkoutTypeCard extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     subtitle,
                     style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade500,
+                      fontSize: 12,
+                      color: Colors.grey.shade600,
                     ),
                   ),
                 ],
@@ -504,8 +513,8 @@ class _WorkoutTypeCard extends StatelessWidget {
             ),
             Icon(
               Icons.chevron_right,
-              color: Colors.grey.shade600,
-              size: 24,
+              color: Colors.grey.shade700,
+              size: 20,
             ),
           ],
         ),

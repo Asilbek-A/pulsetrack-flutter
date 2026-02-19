@@ -38,7 +38,7 @@ class _PlanScreenState extends State<PlanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -132,7 +132,7 @@ class _WeightGoalCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? const Color(0xFF00E0FF).withOpacity(0.2)
-                        : const Color(0xFF0D1117),
+                        : const Color(0xFF000000),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected ? const Color(0xFF00E0FF) : Colors.transparent,
@@ -227,7 +227,7 @@ class _CalorieGoalCard extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0B1020),
+        backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Kaloriya maqsadi'),
         content: TextField(

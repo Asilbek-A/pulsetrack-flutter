@@ -110,7 +110,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+      backgroundColor: const Color(0xFF000000),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -309,7 +309,7 @@ class _PermissionItem extends StatelessWidget {
         border: Border.all(
           color: isGranted 
               ? color.withOpacity(0.5) 
-              : const Color(0xFF1C2129),
+              : const Color(0xFF1A1A1A),
           width: 1,
         ),
       ),

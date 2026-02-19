@@ -73,7 +73,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final cardColor = Theme.of(context).cardColor;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF050813),
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -100,15 +100,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: const Color(0xFFEE3969),
-                    child: Text(
-                      userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
-                      style: const TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFF00E0FF).withOpacity(0.5), width: 2),
+                    ),
+                    child: CircleAvatar(
+                      radius: 44,
+                      backgroundColor: const Color(0xFF1A1F2A),
+                      child: Text(
+                        userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w300,
+                          color: Colors.white,
+                          letterSpacing: -1,
+                        ),
                       ),
                     ),
                   ),
@@ -326,7 +334,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -423,7 +431,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showSettings(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -475,7 +483,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0B1020),
+        backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Tilni tanlang'),
         content: Column(
@@ -503,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showDevices(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -524,7 +532,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF0D1117),
+                color: const Color(0xFF000000),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -609,7 +617,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -671,7 +679,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showGoals(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: const Color(0xFF10141A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -722,7 +730,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0B1020),
+        backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Ma\'lumotlarni eksport'),
         content: Column(
@@ -785,7 +793,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0B1020),
+        backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Chiqish'),
         content: const Text('Haqiqatan ham chiqmoqchimisiz?'),
@@ -827,26 +835,37 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       margin: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFF0A0E14),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF1A1F2A), width: 0.5),
       ),
       child: Row(
         children: [
-          Icon(icon, color: const Color(0xFF00E0FF), size: 20),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFF00E0FF).withOpacity(0.12),
+            ),
+            child: Icon(icon, color: const Color(0xFF00E0FF), size: 18),
+          ),
           const SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                label,
+                label.toUpperCase(),
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 10,
                   color: Colors.grey,
+                  letterSpacing: 0.8,
                 ),
               ),
+              const SizedBox(height: 2),
               Text(
                 value,
                 style: const TextStyle(
@@ -879,25 +898,35 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconClr = titleColor ?? const Color(0xFF00E0FF);
     return ListTile(
-      leading: Icon(icon, color: titleColor ?? const Color(0xFF00E0FF)),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: iconClr.withOpacity(0.12),
+        ),
+        child: Icon(icon, color: iconClr, size: 20),
+      ),
       title: Text(
         title,
         style: TextStyle(
           color: titleColor,
           fontWeight: FontWeight.w500,
+          fontSize: 14,
         ),
       ),
       subtitle: subtitle != null
           ? Text(
               subtitle!,
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
+              style: TextStyle(
+                fontSize: 11,
+                color: Colors.grey.shade600,
               ),
             )
           : null,
-      trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+      trailing: Icon(Icons.chevron_right, color: Colors.grey.shade700, size: 20),
       onTap: onTap,
     );
   }
@@ -936,17 +965,26 @@ class _GoalTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFF0A0E14),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF1A1F2A), width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, color: const Color(0xFF00E0FF), size: 20),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF00E0FF).withOpacity(0.12),
+                ),
+                child: Icon(icon, color: const Color(0xFF00E0FF), size: 16),
+              ),
               const SizedBox(width: 8),
-              Text(title),
+              Text(title, style: const TextStyle(fontSize: 13)),
               const Spacer(),
               Text(
                 '${current.toStringAsFixed(1)} / ${target.toStringAsFixed(1)} $unit',

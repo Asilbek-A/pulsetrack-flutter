@@ -46,7 +46,7 @@ class _GpsTrackingScreenState extends State<GpsTrackingScreen> {
         final gpsService = healthData.gpsService;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0B0F14),
+          backgroundColor: const Color(0xFF000000),
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,

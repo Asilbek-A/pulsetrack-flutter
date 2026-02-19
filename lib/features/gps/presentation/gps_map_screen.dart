@@ -99,7 +99,7 @@ class _GpsMapScreenState extends State<GpsMapScreen> {
             : const LatLng(41.2995, 69.2401); // Tashkent default
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0B0F14),
+          backgroundColor: const Color(0xFF000000),
           body: Stack(
             children: [
               // Map

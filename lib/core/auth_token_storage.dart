@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthTokenStorage {
   AuthTokenStorage._internal();
@@ -9,19 +11,33 @@ class AuthTokenStorage {
   static const _keyToken = 'auth_token';
 
   Future<void> saveToken(String token) async {
-    await _storage.write(key: _keyToken, value: token);
+    if (kIsWeb) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_keyToken, token);
+    } else {
+      await _storage.write(key: _keyToken, value: token);
+    }
   }
 
   Future<String?> getToken() async {
+    if (kIsWeb) {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_keyToken);
+    }
     return _storage.read(key: _keyToken);
   }
 
   Future<void> clear() async {
-    await _storage.delete(key: _keyToken);
+    if (kIsWeb) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_keyToken);
+    } else {
+      await _storage.delete(key: _keyToken);
+    }
   }
 
   Future<void> deleteToken() async {
-    await _storage.delete(key: _keyToken);
+    await clear();
   }
 }
 

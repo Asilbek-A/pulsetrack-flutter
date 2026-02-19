@@ -50,19 +50,20 @@ class ApiClient {
           handler.next(options);
         },
         onError: (error, handler) {
-          // Silent handle 404 and other client errors for better UX
-          // Only log critical errors
-          if (error.response?.statusCode != null && 
-              error.response!.statusCode! >= 400 && 
-              error.response!.statusCode! < 500) {
-            // Client errors (404, etc.) - silent fail for better UX
-            handler.resolve(Response(
-              requestOptions: error.requestOptions,
-              statusCode: error.response?.statusCode,
-              data: null,
-            ));
+          // 4xx xatolar endi to'liq frontendga uzatiladi (masalan login noto'g'ri parol)
+          // Faqat GET + 404 holatida silent fallback qilamiz (optional data uchun)
+          final status = error.response?.statusCode;
+          if (status == 404 && error.requestOptions.method.toUpperCase() == 'GET') {
+            handler.resolve(
+              Response(
+                requestOptions: error.requestOptions,
+                statusCode: status,
+                data: null,
+              ),
+            );
             return;
           }
+
           handler.next(error);
         },
       ),

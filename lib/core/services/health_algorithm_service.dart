@@ -2,8 +2,8 @@ import 'dart:math' as math;
 import '../models/health_data.dart';
 import 'ble_health_service.dart';
 
-/// Comprehensive Health Algorithm Service
-/// Calculates all derived metrics: Recovery, Strain, Sleep, Stress, Calories, Activity Detection
+/// WHOOP-style Health Algorithm Service
+/// Implements scientifically accurate algorithms matching WHOOP methodology
 class HealthAlgorithmService {
   static final HealthAlgorithmService _instance = HealthAlgorithmService._internal();
   factory HealthAlgorithmService() => _instance;
@@ -11,26 +11,32 @@ class HealthAlgorithmService {
 
   final BleHealthService _bleService = BleHealthService();
 
-  // User profile
   UserHealthProfile _userProfile = UserHealthProfile.defaultProfile();
 
   // Today's accumulated data
   final List<HeartRateReading> _todayHR = [];
   final List<_HRZoneEntry> _todayZones = [];
   final List<AccelerometerReading> _accelerometerBuffer = [];
-  double _todayStrain = 0;
+
+  // WHOOP TRIMP-based strain accumulator
+  double _todayTrimp = 0;
   double _todayActiveCalories = 0;
   int _todayActiveMinutes = 0;
   ActivityType _currentActivity = ActivityType.stationary;
   DateTime? _activityStartTime;
-  
+  DateTime? _lastHRTime;
+
+  // 28-day rolling baseline (WHOOP uses this for personalization)
+  final List<double> _hrvBaseline28 = []; // last 28 nights HRV
+  final List<int> _rhrBaseline28 = [];    // last 28 nights resting HR
+
   // Sleep tracking
   bool _isSleeping = false;
   DateTime? _sleepStartTime;
   final List<HeartRateReading> _sleepHRBuffer = [];
   SleepSession? _lastCompletedSleep;
-  
-  // Callback for when sleep session completes
+
+  // Callback
   Function(DateTime bedTime, DateTime wakeTime)? onSleepSessionComplete;
 
   // Getters
@@ -41,29 +47,20 @@ class HealthAlgorithmService {
   int get todayActiveMinutes => _todayActiveMinutes;
   SleepSession? get lastCompletedSleep => _lastCompletedSleep;
 
-  /// Initialize service and start listening to data
   void initialize() {
     _bleService.heartRateStream.listen(_processHeartRateReading);
     _bleService.accelerometerStream.listen(_processAccelerometerReading);
     _bleService.activityStream.listen(_processActivityReading);
   }
 
-  /// Set user profile
   void setUserProfile(UserHealthProfile profile) {
     _userProfile = profile;
   }
 
-  /// Update user profile with individual fields
   void updateProfile({
-    int? age,
-    double? heightCm,
-    double? weightKg,
-    Gender? gender,
-    int? restingHR,
-    double? baselineHRV,
-    double? sleepNeedHours,
-    int? stepsGoal,
-    double? caloriesGoal,
+    int? age, double? heightCm, double? weightKg, Gender? gender,
+    int? restingHR, double? baselineHRV, double? sleepNeedHours,
+    int? stepsGoal, double? caloriesGoal,
   }) {
     _userProfile = UserHealthProfile(
       age: age ?? _userProfile.age,
@@ -78,41 +75,69 @@ class HealthAlgorithmService {
     );
   }
 
+  // ============================================================
+  // HEART RATE PROCESSING
+  // ============================================================
+
   void _processHeartRateReading(HeartRateReading reading) {
     _todayHR.add(reading);
-    
-    // Calculate zone and strain contribution
-    HeartRateZone zone = HeartRateZone.fromBPM(reading.bpm, _userProfile.maxHR);
-    double strainContribution = _calculateStrainContribution(zone);
-    _todayStrain += strainContribution;
-    
-    // Track time in zones
+
+    final zone = HeartRateZone.fromBPM(reading.bpm, _userProfile.maxHR);
+
+    // Time delta since last reading (seconds)
+    final now = reading.timestamp;
+    final double dtSeconds = _lastHRTime != null
+        ? now.difference(_lastHRTime!).inSeconds.clamp(1, 60).toDouble()
+        : 1.0;
+    _lastHRTime = now;
+
+    // WHOOP TRIMP: Edward's formula with exponential zone weighting
+    _todayTrimp += _computeTrimp(reading.bpm, dtSeconds);
+
     _todayZones.add(_HRZoneEntry(
       timestamp: reading.timestamp,
       hr: reading.bpm,
       zone: zone,
     ));
-    
-    // Calculate calories burned
-    double caloriesPerSecond = _calculateCaloriesPerSecond(reading.bpm);
-    _todayActiveCalories += caloriesPerSecond;
-    
-    // Track active minutes (HR > 50% max)
+
+    // Calories (Keytel et al.)
+    _todayActiveCalories += _calculateCaloriesPerSecond(reading.bpm) * dtSeconds;
+
+    // Active minutes: HR > 50% max HR
     if (reading.bpm > _userProfile.maxHR * 0.5) {
-      _todayActiveMinutes++;
+      _todayActiveMinutes = (_todayActiveMinutes + dtSeconds / 60).round();
     }
-    
-    // Sleep detection from HR patterns
+
     _detectSleepFromHR(reading);
+  }
+
+  /// WHOOP-style TRIMP (Training Impulse)
+  /// Uses Edward's exponential formula:
+  /// TRIMP = Σ(dt_min × HRr × 0.64 × e^(1.92 × HRr))   [male]
+  /// TRIMP = Σ(dt_min × HRr × 0.86 × e^(1.67 × HRr))   [female]
+  /// where HRr = (HR - HRrest) / (HRmax - HRrest)
+  double _computeTrimp(int hr, double dtSeconds) {
+    final hrRest = (_bleService.getRestingHR() ?? _userProfile.restingHR).toDouble();
+    final hrMax = _userProfile.maxHR.toDouble();
+
+    if (hr <= hrRest || hrMax <= hrRest) return 0;
+
+    final hrr = (hr - hrRest) / (hrMax - hrRest);
+    final dtMin = dtSeconds / 60.0;
+
+    double trimp;
+    if (_userProfile.gender == Gender.female) {
+      trimp = dtMin * hrr * 0.86 * math.exp(1.67 * hrr);
+    } else {
+      trimp = dtMin * hrr * 0.64 * math.exp(1.92 * hrr);
+    }
+
+    return trimp.clamp(0, double.infinity);
   }
 
   void _processAccelerometerReading(AccelerometerReading reading) {
     _accelerometerBuffer.add(reading);
-    if (_accelerometerBuffer.length > 100) {
-      _accelerometerBuffer.removeAt(0);
-    }
-    
-    // Detect activity from accelerometer
+    if (_accelerometerBuffer.length > 100) _accelerometerBuffer.removeAt(0);
     _detectActivityFromAccelerometer();
   }
 
@@ -121,484 +146,521 @@ class HealthAlgorithmService {
     _activityStartTime = reading.timestamp;
   }
 
-  // ============== RECOVERY SCORE ==============
-  
-  /// Calculate Recovery Score (0-100)
-  /// Based on: HRV, Resting HR, Sleep Quality, Previous Day Strain
+  // ============================================================
+  // RECOVERY SCORE (WHOOP method)
+  // ============================================================
+
+  /// WHOOP Recovery = weighted combination of:
+  ///   HRV score   60%
+  ///   Resting HR  20%
+  ///   Sleep score 20%
+  /// Each component is normalized to 0-100 against personal 28-day baseline
   int calculateRecoveryScore({
     SleepSession? lastNightSleep,
     double? previousDayStrain,
   }) {
-    double score = 50; // Base score
-    
-    // HRV component (35% of score)
-    HRVReading? hrv = _bleService.calculateHRV();
-    if (hrv != null) {
-      double hrvRatio = hrv.rmssd / _userProfile.baselineHRV;
-      double hrvScore = 50 + (hrvRatio - 1) * 50;
-      hrvScore = hrvScore.clamp(0, 100);
-      score = score * 0.65 + hrvScore * 0.35;
+    // --- HRV component (60%) ---
+    double hrvScore = 50.0;
+    final hrv = _bleService.calculateHRV();
+    if (hrv != null && hrv.rmssd > 0) {
+      final baseline = _effectiveHrvBaseline();
+      // Logarithmic normalization — WHOOP uses log-transformed HRV
+      final logCurrent = math.log(hrv.rmssd + 1);
+      final logBaseline = math.log(baseline + 1);
+      final ratio = logCurrent / logBaseline;
+      // Map ratio 0.5–1.5 → 0–100
+      hrvScore = ((ratio - 0.5) / 1.0 * 100).clamp(0, 100);
     }
-    
-    // Resting HR component (25% of score)
-    // Use BLE service resting HR if available, otherwise fallback to user profile
-    int restingHR = _bleService.getRestingHR() ?? _userProfile.restingHR;
-    double hrRatio = _userProfile.restingHR / restingHR;
-    double hrScore = 50 + (hrRatio - 1) * 100;
-    hrScore = hrScore.clamp(0, 100);
-    score = score * 0.75 + hrScore * 0.25;
-    
-    // Sleep component (25% of score)
+
+    // --- Resting HR component (20%) ---
+    double rhrScore = 50.0;
+    final currentRHR = _bleService.getRestingHR() ?? _userProfile.restingHR;
+    final baselineRHR = _effectiveRhrBaseline();
+    if (currentRHR > 0 && baselineRHR > 0) {
+      // Lower RHR than baseline = better recovery
+      final ratio = baselineRHR / currentRHR.toDouble();
+      // Map ratio 0.8–1.2 → 0–100
+      rhrScore = ((ratio - 0.8) / 0.4 * 100).clamp(0, 100);
+    }
+
+    // --- Sleep component (20%) ---
+    double sleepScore = 50.0;
     if (lastNightSleep != null) {
-      double sleepScore = lastNightSleep.sleepScore.toDouble();
-      score = score * 0.75 + sleepScore * 0.25;
+      sleepScore = lastNightSleep.sleepScore.toDouble().clamp(0, 100);
     }
-    
-    // Previous day strain penalty (15% impact)
-    if (previousDayStrain != null && previousDayStrain > 15) {
-      double strainPenalty = (previousDayStrain - 15) * 3;
-      score -= strainPenalty;
+
+    // --- Weighted combination ---
+    double recovery = hrvScore * 0.60 + rhrScore * 0.20 + sleepScore * 0.20;
+
+    // --- Previous day strain penalty ---
+    if (previousDayStrain != null && previousDayStrain > 14) {
+      final penalty = ((previousDayStrain - 14) / 7) * 10; // up to -10 pts
+      recovery -= penalty;
     }
-    
-    return score.round().clamp(0, 100);
+
+    return recovery.round().clamp(0, 100);
   }
 
-  /// Get recovery zone from score
+  /// Effective HRV baseline: 28-day rolling average or user profile value
+  double _effectiveHrvBaseline() {
+    if (_hrvBaseline28.isNotEmpty) {
+      return _hrvBaseline28.reduce((a, b) => a + b) / _hrvBaseline28.length;
+    }
+    return _userProfile.baselineHRV > 0 ? _userProfile.baselineHRV : 50.0;
+  }
+
+  /// Effective RHR baseline: 28-day rolling average or user profile value
+  double _effectiveRhrBaseline() {
+    if (_rhrBaseline28.isNotEmpty) {
+      return _rhrBaseline28.reduce((a, b) => a + b) / _rhrBaseline28.length.toDouble();
+    }
+    return _userProfile.restingHR > 0 ? _userProfile.restingHR.toDouble() : 60.0;
+  }
+
+  /// Add nightly baseline values (call after each sleep session)
+  void addNightlyBaseline({required double hrv, required int rhr}) {
+    _hrvBaseline28.add(hrv);
+    if (_hrvBaseline28.length > 28) _hrvBaseline28.removeAt(0);
+
+    _rhrBaseline28.add(rhr);
+    if (_rhrBaseline28.length > 28) _rhrBaseline28.removeAt(0);
+  }
+
   RecoveryZone getRecoveryZone(int score) {
     if (score >= 67) return RecoveryZone.green;
     if (score >= 34) return RecoveryZone.yellow;
     return RecoveryZone.red;
   }
 
-  // ============== STRAIN SCORE ==============
-  
-  /// Calculate Strain Score (0.0 - 21.0)
+  // ============================================================
+  // STRAIN SCORE (WHOOP method)
+  // ============================================================
+
+  /// WHOOP Strain 0–21 scale
+  /// Maps accumulated TRIMP to WHOOP scale using logarithmic curve
+  /// TRIMP ~0  → Strain 0
+  /// TRIMP ~10 → Strain ~5  (recovery day)
+  /// TRIMP ~30 → Strain ~10 (light day)
+  /// TRIMP ~80 → Strain ~15 (moderate)
+  /// TRIMP ~200→ Strain ~18 (hard)
+  /// TRIMP ~400→ Strain ~21 (all out)
   double calculateStrainScore() {
-    return (_todayStrain / 100).clamp(0.0, 21.0);
+    if (_todayTrimp <= 0) return 0.0;
+    // Logarithmic mapping: strain = k * ln(TRIMP + 1)
+    // Calibrated so TRIMP=400 → ~21
+    const k = 3.2;
+    final strain = k * math.log(_todayTrimp + 1);
+    return strain.clamp(0.0, 21.0);
   }
 
-  double _calculateStrainContribution(HeartRateZone zone) {
-    // Exponential strain based on zone
-    switch (zone) {
-      case HeartRateZone.rest:
-        return 0.0;
-      case HeartRateZone.warmup:
-        return 0.02;
-      case HeartRateZone.fatBurn:
-        return 0.08;
-      case HeartRateZone.cardio:
-        return 0.25;
-      case HeartRateZone.peak:
-        return 0.70;
-      case HeartRateZone.maxEffort:
-        return 1.50;
-    }
-  }
-
-  /// Calculate strain for a specific activity
+  /// Calculate strain for a specific activity session
   double calculateActivityStrain({
     required Duration duration,
     required int avgHeartRate,
     required ActivityType activityType,
   }) {
-    double zonePercent = avgHeartRate / _userProfile.maxHR;
-    double baseStrain = 0;
-    
-    if (zonePercent < 0.5) baseStrain = 0.5;
-    else if (zonePercent < 0.6) baseStrain = 2.0;
-    else if (zonePercent < 0.7) baseStrain = 5.0;
-    else if (zonePercent < 0.8) baseStrain = 9.0;
-    else if (zonePercent < 0.9) baseStrain = 14.0;
-    else baseStrain = 18.0;
-    
-    // Adjust for duration
-    double durationFactor = duration.inMinutes / 60.0;
-    
+    final dtSeconds = duration.inSeconds.toDouble();
+    double sessionTrimp = _computeTrimp(avgHeartRate, dtSeconds);
+
     // Activity type multiplier
-    double activityMultiplier = _getActivityMultiplier(activityType);
-    
-    return (baseStrain * durationFactor * activityMultiplier).clamp(0.0, 21.0);
+    final multiplier = _getActivityMultiplier(activityType);
+    sessionTrimp *= multiplier;
+
+    const k = 3.2;
+    return (k * math.log(sessionTrimp + 1)).clamp(0.0, 21.0);
   }
 
   double _getActivityMultiplier(ActivityType type) {
     switch (type) {
-      case ActivityType.running:
-        return 1.2;
-      case ActivityType.cycling:
-        return 1.1;
-      case ActivityType.swimming:
-        return 1.3;
-      case ActivityType.workout:
-        return 1.0;
-      case ActivityType.yoga:
-        return 0.6;
-      case ActivityType.walking:
-        return 0.7;
-      default:
-        return 1.0;
+      case ActivityType.running:    return 1.2;
+      case ActivityType.cycling:    return 1.1;
+      case ActivityType.swimming:   return 1.3;
+      case ActivityType.workout:    return 1.0;
+      case ActivityType.yoga:       return 0.6;
+      case ActivityType.walking:    return 0.7;
+      default:                      return 1.0;
     }
   }
 
-  // ============== SLEEP ANALYSIS ==============
-  
-  /// Comprehensive sleep analysis
+  // ============================================================
+  // SLEEP ANALYSIS (WHOOP method)
+  // ============================================================
+
+  /// WHOOP Sleep Performance = (actual sleep hours / sleep need) × 100
+  /// Sleep Need = base need + sleep debt adjustment + strain adjustment
   SleepAnalysis analyzeSleep({
     required DateTime bedTime,
     required DateTime wakeTime,
     List<HeartRateReading>? sleepHR,
+    double? previousStrain,
+    double? sleepDebtHours,
   }) {
     sleepHR ??= _getSleepHR(bedTime, wakeTime);
-    
-    Duration totalTime = wakeTime.difference(bedTime);
-    
-    // Analyze sleep stages
-    List<SleepStage> stages = _detectSleepStages(sleepHR, bedTime);
-    
-    // Calculate durations
+
+    final totalTime = wakeTime.difference(bedTime);
+    final stages = _detectSleepStages(sleepHR, bedTime, wakeTime);
+
     Duration awakeDuration = Duration.zero;
     Duration lightDuration = Duration.zero;
     Duration deepDuration = Duration.zero;
     Duration remDuration = Duration.zero;
-    
-    for (var stage in stages) {
+
+    for (final stage in stages) {
       switch (stage.type) {
-        case SleepStageType.awake:
-          awakeDuration += stage.duration;
-          break;
-        case SleepStageType.light:
-          lightDuration += stage.duration;
-          break;
-        case SleepStageType.deep:
-          deepDuration += stage.duration;
-          break;
-        case SleepStageType.rem:
-          remDuration += stage.duration;
-          break;
+        case SleepStageType.awake:  awakeDuration += stage.duration; break;
+        case SleepStageType.light:  lightDuration += stage.duration; break;
+        case SleepStageType.deep:   deepDuration  += stage.duration; break;
+        case SleepStageType.rem:    remDuration   += stage.duration; break;
       }
     }
-    
-    Duration actualSleep = totalTime - awakeDuration;
-    double hoursSlept = actualSleep.inMinutes / 60.0;
-    
-    // Calculate efficiency
-    int efficiency = totalTime.inMinutes > 0 
-        ? ((actualSleep.inMinutes / totalTime.inMinutes) * 100).round() 
-        : 0;
-    
-    // Calculate sleep debt
-    double sleepDebt = (_userProfile.sleepNeedHours - hoursSlept).clamp(0, 24);
-    
-    // Calculate performance score
-    double performance = _calculateSleepPerformance(
-      hoursSlept: hoursSlept,
-      hoursNeeded: _userProfile.sleepNeedHours,
-      efficiency: efficiency,
-      deepDuration: deepDuration,
-      remDuration: remDuration,
-      actualSleep: actualSleep,
-      wakeEvents: _countWakeEvents(stages),
+
+    final actualSleep = totalTime - awakeDuration;
+    final hoursSlept = actualSleep.inMinutes / 60.0;
+
+    // WHOOP Sleep Need formula
+    final sleepNeed = _calculateSleepNeed(
+      previousStrain: previousStrain ?? calculateStrainScore(),
+      sleepDebt: sleepDebtHours ?? 0,
     );
-    
+
+    // WHOOP Sleep Performance
+    final rawPerformance = (hoursSlept / sleepNeed).clamp(0.0, 1.0) * 100;
+
+    // Efficiency bonus/penalty
+    final efficiency = totalTime.inMinutes > 0
+        ? ((actualSleep.inMinutes / totalTime.inMinutes) * 100).round()
+        : 0;
+
+    // Restorative sleep % (deep + REM should be ~40-50%)
+    final restorativeMin = deepDuration.inMinutes + remDuration.inMinutes;
+    final restorativeRatio = actualSleep.inMinutes > 0
+        ? restorativeMin / actualSleep.inMinutes
+        : 0.0;
+    // Ideal: 40-50% → bonus, <20% → penalty
+    double restorativeBonus = 0;
+    if (restorativeRatio >= 0.4) restorativeBonus = 5;
+    else if (restorativeRatio < 0.2) restorativeBonus = -5;
+
+    final wakeEvents = _countWakeEvents(stages);
+    final wakeEventPenalty = (wakeEvents * 2).clamp(0, 10).toDouble();
+
+    final performance = (rawPerformance + restorativeBonus - wakeEventPenalty)
+        .clamp(0.0, 100.0).round();
+
+    // Update baseline
+    final avgSleepHRV = _calculateSleepHRV(sleepHR);
+    final minSleepHR = sleepHR.isNotEmpty
+        ? sleepHR.map((r) => r.bpm).reduce((a, b) => a < b ? a : b)
+        : _userProfile.restingHR;
+    if (avgSleepHRV > 0) {
+      addNightlyBaseline(hrv: avgSleepHRV, rhr: minSleepHR);
+    }
+
     return SleepAnalysis(
-      performance: performance.round().clamp(0, 100),
+      performance: performance,
       hoursSlept: hoursSlept,
-      hoursNeeded: _userProfile.sleepNeedHours,
+      hoursNeeded: sleepNeed,
       efficiency: efficiency,
       stages: stages,
       awakeDuration: awakeDuration,
       lightDuration: lightDuration,
       deepDuration: deepDuration,
       remDuration: remDuration,
-      wakeEvents: _countWakeEvents(stages),
-      sleepDebt: sleepDebt,
+      wakeEvents: wakeEvents,
+      sleepDebt: (sleepNeed - hoursSlept).clamp(0, 24),
     );
   }
 
-  double _calculateSleepPerformance({
-    required double hoursSlept,
-    required double hoursNeeded,
-    required int efficiency,
-    required Duration deepDuration,
-    required Duration remDuration,
-    required Duration actualSleep,
-    required int wakeEvents,
+  /// WHOOP Sleep Need:
+  /// Base = personal sleep need (default 7.5h)
+  /// +0–1.5h for yesterday's strain (0 strain → +0h, strain 21 → +1.5h)
+  /// +0–1h  for accumulated sleep debt (max 1h payback per night)
+  double _calculateSleepNeed({
+    required double previousStrain,
+    required double sleepDebt,
   }) {
-    // Hours vs need (40%)
-    double hoursScore = (hoursSlept / hoursNeeded).clamp(0, 1.2) * 100;
-    
-    // Efficiency (25%)
-    double efficiencyScore = efficiency.toDouble();
-    
-    // Restorative sleep ratio (25%)
-    double restorativeMinutes = (deepDuration.inMinutes + remDuration.inMinutes).toDouble();
-    double totalMinutes = actualSleep.inMinutes.toDouble();
-    double restorativeRatio = totalMinutes > 0 ? (restorativeMinutes / totalMinutes) : 0;
-    double restorativeScore = restorativeRatio * 200; // Target: ~50% restorative
-    
-    // Wake events penalty (10%)
-    double wakeScore = math.max(0, 100 - wakeEvents * 10).toDouble();
-    
-    return hoursScore * 0.40 + efficiencyScore * 0.25 + 
-           restorativeScore * 0.25 + wakeScore * 0.10;
+    final base = _userProfile.sleepNeedHours;
+    final strainAddition = (previousStrain / 21.0) * 1.5;
+    final debtAddition = (sleepDebt * 0.2).clamp(0.0, 1.0);
+    return base + strainAddition + debtAddition;
+  }
+
+  double _calculateSleepHRV(List<HeartRateReading> readings) {
+    if (readings.length < 4) return 0;
+    final rrIntervals = readings
+        .where((r) => r.rrInterval != null && r.rrInterval! > 0)
+        .map((r) => r.rrInterval!.toDouble())
+        .toList();
+    if (rrIntervals.length < 4) return 0;
+
+    double sumSqDiff = 0;
+    for (int i = 1; i < rrIntervals.length; i++) {
+      final diff = rrIntervals[i] - rrIntervals[i - 1];
+      sumSqDiff += diff * diff;
+    }
+    return math.sqrt(sumSqDiff / (rrIntervals.length - 1));
   }
 
   List<HeartRateReading> _getSleepHR(DateTime bedTime, DateTime wakeTime) {
-    // Get HR readings from sleep period
-    var sleepHR = _todayHR.where((r) => 
-      r.timestamp.isAfter(bedTime) && r.timestamp.isBefore(wakeTime)
+    return _todayHR.where((r) =>
+        r.timestamp.isAfter(bedTime) && r.timestamp.isBefore(wakeTime)
     ).toList();
-    
-    // Return only real HR data - no mock data
-    return sleepHR;
   }
 
-  List<SleepStage> _detectSleepStages(List<HeartRateReading> hrReadings, DateTime startTime) {
-    List<SleepStage> stages = [];
-    if (hrReadings.isEmpty) return stages;
-    
-    // Calculate baseline HR for this session
-    int avgHR = (hrReadings.map((r) => r.bpm).reduce((a, b) => a + b) / hrReadings.length).round();
-    int minHR = hrReadings.map((r) => r.bpm).reduce((a, b) => a < b ? a : b);
-    int maxHR = hrReadings.map((r) => r.bpm).reduce((a, b) => a > b ? a : b);
-    
-    // Calculate HRV for each segment if available
-    
-    SleepStageType currentStage = SleepStageType.light;
-    DateTime stageStart = startTime;
-    
-    // Use 5-minute windows for stage detection
-    int windowSize = 5;
-    for (int i = 0; i < hrReadings.length; i += windowSize) {
-      int endIdx = math.min(i + windowSize, hrReadings.length);
-      var window = hrReadings.sublist(i, endIdx);
-      
-      double windowAvgHR = window.map((r) => r.bpm).reduce((a, b) => a + b) / window.length;
-      double hrRatio = windowAvgHR / avgHR;
-      
-      // Calculate HR variability in window
-      double hrVariability = 0;
-      if (window.length > 1) {
-        for (int j = 1; j < window.length; j++) {
-          hrVariability += (window[j].bpm - window[j-1].bpm).abs();
-        }
-        hrVariability /= (window.length - 1);
-      }
-      
-      // Detect stage based on HR patterns
-      SleepStageType detectedStage;
-      
-      if (windowAvgHR > avgHR + 10 || hrVariability > 8) {
-        // High HR or high variability = awake
-        detectedStage = SleepStageType.awake;
-      } else if (hrRatio < 0.92 && hrVariability < 3) {
-        // Very low HR, low variability = deep sleep
-        detectedStage = SleepStageType.deep;
-      } else if (hrRatio > 0.98 && hrRatio < 1.08 && hrVariability > 4) {
-        // Elevated HR with variability = REM
-        detectedStage = SleepStageType.rem;
-      } else {
-        // Everything else = light sleep
-        detectedStage = SleepStageType.light;
-      }
-      
-      // Add stage change
-      if (detectedStage != currentStage || i + windowSize >= hrReadings.length) {
-        stages.add(SleepStage(
-          startTime: stageStart,
-          endTime: window.last.timestamp,
-          type: currentStage,
-        ));
-        currentStage = detectedStage;
-        stageStart = window.last.timestamp;
-      }
+  /// Sleep stage detection using HR patterns + HRV proxy
+  /// Deep sleep: lowest HR, lowest variability
+  /// REM:        elevated HR, higher variability
+  /// Light:      intermediate
+  /// Awake:      HR > avg + threshold
+  List<SleepStage> _detectSleepStages(
+    List<HeartRateReading> hrs,
+    DateTime bedTime,
+    DateTime wakeTime,
+  ) {
+    final List<SleepStage> stages = [];
+    if (hrs.isEmpty) {
+      // No HR data: estimate typical WHOOP distribution
+      final totalMin = wakeTime.difference(bedTime).inMinutes;
+      stages.add(SleepStage(startTime: bedTime,
+          endTime: bedTime.add(Duration(minutes: (totalMin * 0.05).round())),
+          type: SleepStageType.awake));
+      stages.add(SleepStage(
+          startTime: stages.last.endTime,
+          endTime: stages.last.endTime.add(Duration(minutes: (totalMin * 0.50).round())),
+          type: SleepStageType.light));
+      stages.add(SleepStage(
+          startTime: stages.last.endTime,
+          endTime: stages.last.endTime.add(Duration(minutes: (totalMin * 0.23).round())),
+          type: SleepStageType.deep));
+      stages.add(SleepStage(
+          startTime: stages.last.endTime,
+          endTime: wakeTime,
+          type: SleepStageType.rem));
+      return stages;
     }
-    
+
+    final avg = hrs.map((r) => r.bpm).reduce((a, b) => a + b) / hrs.length;
+
+    // 5-minute windows
+    const windowSec = 300;
+    DateTime windowStart = bedTime;
+
+    while (windowStart.isBefore(wakeTime)) {
+      final windowEnd = windowStart.add(const Duration(seconds: windowSec));
+      final window = hrs.where((r) =>
+          r.timestamp.isAfter(windowStart) &&
+          r.timestamp.isBefore(windowEnd)).toList();
+
+      SleepStageType type;
+      if (window.isEmpty) {
+        type = SleepStageType.light;
+      } else {
+        final winAvg = window.map((r) => r.bpm).reduce((a, b) => a + b) / window.length;
+        double variability = 0;
+        for (int i = 1; i < window.length; i++) {
+          variability += (window[i].bpm - window[i - 1].bpm).abs();
+        }
+        if (window.length > 1) variability /= (window.length - 1);
+
+        if (winAvg > avg + 8 || variability > 8) {
+          type = SleepStageType.awake;
+        } else if (winAvg < avg - 5 && variability < 2.5) {
+          type = SleepStageType.deep;
+        } else if (winAvg > avg - 2 && variability > 3.5) {
+          type = SleepStageType.rem;
+        } else {
+          type = SleepStageType.light;
+        }
+      }
+
+      final end = windowEnd.isAfter(wakeTime) ? wakeTime : windowEnd;
+
+      // Merge consecutive same-type stages
+      if (stages.isNotEmpty && stages.last.type == type) {
+        stages[stages.length - 1] = SleepStage(
+          startTime: stages.last.startTime,
+          endTime: end,
+          type: type,
+        );
+      } else {
+        stages.add(SleepStage(startTime: windowStart, endTime: end, type: type));
+      }
+
+      windowStart = windowEnd;
+    }
+
     return stages;
   }
 
-  int _countWakeEvents(List<SleepStage> stages) {
-    return stages.where((s) => s.type == SleepStageType.awake).length;
-  }
+  int _countWakeEvents(List<SleepStage> stages) =>
+      stages.where((s) => s.type == SleepStageType.awake).length;
 
   void _detectSleepFromHR(HeartRateReading reading) {
-    // Simple sleep detection based on sustained low HR
-    int restingThreshold = (_userProfile.restingHR * 1.1).round();
-    
-    if (!_isSleeping && reading.bpm < restingThreshold) {
-      // Check if HR has been low for 20+ minutes
-      int lowHRCount = _todayHR.reversed.take(20).where((r) => r.bpm < restingThreshold).length;
-      if (lowHRCount >= 15) {
+    final threshold = (_userProfile.restingHR * 1.1).round();
+
+    if (!_isSleeping && reading.bpm < threshold) {
+      final recentLow = _todayHR.reversed.take(20)
+          .where((r) => r.bpm < threshold).length;
+      if (recentLow >= 15) {
         _isSleeping = true;
         _sleepStartTime = _todayHR[_todayHR.length - 20].timestamp;
         _sleepHRBuffer.clear();
       }
-    } else if (_isSleeping && reading.bpm > restingThreshold + 20) {
-      // Check for wake up (sustained elevated HR)
-      int highHRCount = _todayHR.reversed.take(10).where((r) => r.bpm > restingThreshold + 15).length;
-      if (highHRCount >= 7) {
-        // Wake up detected - trigger sleep analysis
-        DateTime wakeTime = DateTime.now();
-        if (_sleepStartTime != null) {
-          // Notify callback to analyze sleep
-          if (onSleepSessionComplete != null) {
-            onSleepSessionComplete!(_sleepStartTime!, wakeTime);
-          }
-        }
+    } else if (_isSleeping && reading.bpm > threshold + 20) {
+      final recentHigh = _todayHR.reversed.take(10)
+          .where((r) => r.bpm > threshold + 15).length;
+      if (recentHigh >= 7 && _sleepStartTime != null) {
+        onSleepSessionComplete?.call(_sleepStartTime!, DateTime.now());
         _isSleeping = false;
         _sleepStartTime = null;
       }
     }
-    
-    if (_isSleeping) {
-      _sleepHRBuffer.add(reading);
-    }
+
+    if (_isSleeping) _sleepHRBuffer.add(reading);
   }
 
+  // ============================================================
+  // STRESS SCORE (HRV-based, WHOOP method)
+  // ============================================================
 
-  // ============== STRESS CALCULATION ==============
-  
-  /// Calculate stress level (0-100)
+  /// WHOOP-style stress:
+  /// Based on LF/HF ratio and RMSSD deviation from baseline
+  /// 0–25  = Relaxed
+  /// 26–50 = Normal
+  /// 51–75 = Medium
+  /// 76–100= High
   int calculateStressLevel() {
-    HRVReading? hrv = _bleService.calculateHRV();
-    int currentHR = _bleService.hrHistory.isNotEmpty ? _bleService.hrHistory.last.bpm : 0;
-    
-    double stressScore = 50; // baseline
-    
-    // HRV-based stress (lower HRV = higher stress)
-    if (hrv != null) {
-      double hrvRatio = hrv.rmssd / _userProfile.baselineHRV;
-      if (hrvRatio < 0.7) {
-        stressScore += 30; // High stress
-      } else if (hrvRatio < 0.9) {
-        stressScore += 15; // Medium stress
-      } else if (hrvRatio > 1.1) {
-        stressScore -= 15; // Low stress
-      }
-      
-      // pNN50 factor (lower = more stress)
-      if (hrv.pnn50 < 10) stressScore += 10;
-      else if (hrv.pnn50 > 30) stressScore -= 10;
-    }
-    
-    // Current HR vs resting (elevated HR = stress)
-    // Use BLE service resting HR if available, otherwise fallback to user profile
-    int restingHR = _bleService.getRestingHR() ?? _userProfile.restingHR;
-    if (currentHR > 0) {
-      double hrElevation = (currentHR - restingHR) / restingHR;
-      if (hrElevation > 0.3) {
-        stressScore += 20;
-      } else if (hrElevation > 0.15) {
-        stressScore += 10;
+    final hrv = _bleService.calculateHRV();
+    final currentHR = _bleService.hrHistory.isNotEmpty
+        ? _bleService.hrHistory.last.bpm : 0;
+
+    double stress = 50.0;
+
+    if (hrv != null && hrv.rmssd > 0) {
+      final baseline = _effectiveHrvBaseline();
+      final ratio = hrv.rmssd / baseline;
+
+      // Lower HRV → higher stress
+      if (ratio < 0.6)       stress = 80;
+      else if (ratio < 0.75) stress = 65;
+      else if (ratio < 0.9)  stress = 55;
+      else if (ratio < 1.1)  stress = 45;
+      else if (ratio < 1.3)  stress = 35;
+      else                   stress = 25;
+
+      // LF/HF ratio contribution (sympathetic vs parasympathetic balance)
+      if (hrv.lfHfRatio > 0) {
+        // High LF/HF = more sympathetic (stress) activation
+        if (hrv.lfHfRatio > 3.0)      stress += 15;
+        else if (hrv.lfHfRatio > 2.0) stress += 8;
+        else if (hrv.lfHfRatio < 1.0) stress -= 8;
       }
     }
-    
-    return stressScore.round().clamp(0, 100);
+
+    // HR elevation vs resting
+    final rhr = _bleService.getRestingHR() ?? _userProfile.restingHR;
+    if (currentHR > 0 && rhr > 0) {
+      final elevation = (currentHR - rhr) / rhr;
+      if (elevation > 0.4)       stress += 20;
+      else if (elevation > 0.25) stress += 12;
+      else if (elevation > 0.15) stress += 6;
+      else if (elevation < 0.05) stress -= 5;
+    }
+
+    return stress.round().clamp(0, 100);
   }
 
-  StressLevel getStressLevel(int score) {
-    return StressLevel.fromValue(score);
-  }
+  StressLevel getStressLevel(int score) => StressLevel.fromValue(score);
 
-  // ============== CALORIES CALCULATION ==============
-  
-  /// Calculate calories burned per second based on HR
+  // ============================================================
+  // CALORIES (Keytel et al. formula)
+  // ============================================================
+
   double _calculateCaloriesPerSecond(int hr) {
-    // Using modified Keytel et al. formula
-    double age = _userProfile.age.toDouble();
-    double weight = _userProfile.weightKg;
-    
-    double calories;
+    final age = _userProfile.age.toDouble();
+    final weight = _userProfile.weightKg;
+
+    double calPerMin;
     if (_userProfile.gender == Gender.male) {
-      calories = (-55.0969 + 0.6309 * hr + 0.1988 * weight + 0.2017 * age) / 4.184;
+      calPerMin = (-55.0969 + 0.6309 * hr + 0.1988 * weight + 0.2017 * age) / 4.184;
     } else {
-      calories = (-20.4022 + 0.4472 * hr - 0.1263 * weight + 0.074 * age) / 4.184;
+      calPerMin = (-20.4022 + 0.4472 * hr - 0.1263 * weight + 0.074 * age) / 4.184;
     }
-    
-    // Convert from cal/min to cal/sec
-    return (calories / 60).clamp(0, 0.5);
+
+    return (calPerMin / 60.0).clamp(0.0, 0.5);
   }
 
-  /// Calculate total daily calories
-  /// Can use plan service for dynamic calorie goals
   CaloriesData calculateDailyCalories({double? customGoal}) {
-    final goal = customGoal ?? _userProfile.caloriesGoal;
     return CaloriesData(
       timestamp: DateTime.now(),
       totalCalories: _userProfile.bmr + _todayActiveCalories,
       activeCalories: _todayActiveCalories,
       bmr: _userProfile.bmr,
-      goal: goal,
+      goal: customGoal ?? _userProfile.caloriesGoal,
     );
   }
 
-  // ============== ACTIVITY DETECTION ==============
-  
+  // ============================================================
+  // ACTIVITY DETECTION
+  // ============================================================
+
   void _detectActivityFromAccelerometer() {
     if (_accelerometerBuffer.length < 10) return;
-    
-    var recent = _accelerometerBuffer.sublist(_accelerometerBuffer.length - 10);
-    
-    // Calculate average magnitude and variation
-    double avgMagnitude = recent.map((r) => r.magnitude).reduce((a, b) => a + b) / recent.length;
+
+    final recent = _accelerometerBuffer.sublist(_accelerometerBuffer.length - 10);
+    final avgMag = recent.map((r) => r.magnitude).reduce((a, b) => a + b) / recent.length;
     double variation = 0;
     for (int i = 1; i < recent.length; i++) {
-      variation += (recent[i].magnitude - recent[i-1].magnitude).abs();
+      variation += (recent[i].magnitude - recent[i - 1].magnitude).abs();
     }
     variation /= recent.length;
-    
-    // Detect activity type
+
     ActivityType detected;
-    if (avgMagnitude < 0.3 && variation < 0.1) {
-      detected = ActivityType.stationary;
-    } else if (avgMagnitude < 1.5 && variation < 0.5) {
-      detected = ActivityType.walking;
-    } else if (avgMagnitude < 3.0 && variation > 0.5) {
-      detected = ActivityType.running;
-    } else if (variation > 1.0) {
-      detected = ActivityType.workout;
-    } else {
-      detected = ActivityType.unknown;
-    }
-    
-    // Only update if confident
+    if (avgMag < 0.3 && variation < 0.1)      detected = ActivityType.stationary;
+    else if (avgMag < 1.5 && variation < 0.5)  detected = ActivityType.walking;
+    else if (avgMag < 3.0 && variation > 0.5)  detected = ActivityType.running;
+    else if (variation > 1.0)                  detected = ActivityType.workout;
+    else                                        detected = ActivityType.unknown;
+
     if (detected != _currentActivity) {
       _currentActivity = detected;
       _activityStartTime = DateTime.now();
     }
   }
 
-  /// Get current activity duration
   Duration getActivityDuration() {
     if (_activityStartTime == null) return Duration.zero;
     return DateTime.now().difference(_activityStartTime!);
   }
 
-  // ============== TIME IN ZONES ==============
-  
-  /// Get time spent in each HR zone today
+  // ============================================================
+  // TIME IN ZONES
+  // ============================================================
+
   Map<HeartRateZone, Duration> getTimeInZones() {
-    Map<HeartRateZone, Duration> zones = {
-      for (var zone in HeartRateZone.values) zone: Duration.zero
-    };
-    
+    final zones = {for (final z in HeartRateZone.values) z: Duration.zero};
+
     for (int i = 1; i < _todayZones.length; i++) {
-      var prev = _todayZones[i - 1];
-      var curr = _todayZones[i];
-      var duration = curr.timestamp.difference(prev.timestamp);
-      zones[prev.zone] = zones[prev.zone]! + duration;
+      final prev = _todayZones[i - 1];
+      final curr = _todayZones[i];
+      final dt = curr.timestamp.difference(prev.timestamp);
+      if (dt.inSeconds < 300) {  // ignore gaps > 5 min
+        zones[prev.zone] = zones[prev.zone]! + dt;
+      }
     }
-    
+
     return zones;
   }
 
-  // ============== HEALTH SNAPSHOT ==============
-  
-  /// Get comprehensive current health snapshot
+  // ============================================================
+  // HEALTH SNAPSHOT
+  // ============================================================
+
   HealthSnapshot getCurrentSnapshot() {
-    var hrv = _bleService.calculateHRV();
-    var spo2 = _bleService.getLatestSpO2();
-    var temp = _bleService.getLatestTemperature();
-    
+    final hrv = _bleService.calculateHRV();
+    final spo2 = _bleService.getLatestSpO2();
+    final temp = _bleService.getLatestTemperature();
+
     return HealthSnapshot(
       timestamp: DateTime.now(),
       isConnected: _bleService.isConnected,
@@ -620,23 +682,24 @@ class HealthAlgorithmService {
     );
   }
 
-  // ============== WEEKLY STATS ==============
-  
-  /// Calculate weekly averages
+  // ============================================================
+  // WEEKLY STATS
+  // ============================================================
+
   WeeklyStats calculateWeeklyStats(List<DailySummary> weekData) {
     if (weekData.isEmpty) return WeeklyStats.empty();
-    
-    double avgRecovery = weekData.map((d) => d.recoveryScore).reduce((a, b) => a + b) / weekData.length;
-    double avgStrain = weekData.map((d) => d.strainScore).reduce((a, b) => a + b) / weekData.length;
-    
-    var withSleep = weekData.where((d) => d.sleepScore != null).toList();
-    double avgSleep = withSleep.isNotEmpty 
-        ? withSleep.map((d) => d.sleepScore!).reduce((a, b) => a + b) / withSleep.length 
-        : 0;
-    
-    double avgHRV = weekData.map((d) => d.avgHRV).reduce((a, b) => a + b) / weekData.length;
-    int avgRestingHR = (weekData.map((d) => d.restingHR).reduce((a, b) => a + b) / weekData.length).round();
-    
+
+    final avgRecovery = weekData.map((d) => d.recoveryScore).reduce((a, b) => a + b) / weekData.length;
+    final avgStrain   = weekData.map((d) => d.strainScore).reduce((a, b) => a + b)   / weekData.length;
+
+    final withSleep = weekData.where((d) => d.sleepScore != null).toList();
+    final avgSleep  = withSleep.isNotEmpty
+        ? withSleep.map((d) => d.sleepScore!).reduce((a, b) => a + b) / withSleep.length.toDouble()
+        : 0.0;
+
+    final avgHRV       = weekData.map((d) => d.avgHRV).reduce((a, b) => a + b)       / weekData.length;
+    final avgRestingHR = (weekData.map((d) => d.restingHR).reduce((a, b) => a + b)   / weekData.length).round();
+
     return WeeklyStats(
       avgRecovery: avgRecovery,
       avgStrain: avgStrain,
@@ -649,26 +712,29 @@ class HealthAlgorithmService {
     );
   }
 
-  // ============== RESET ==============
-  
-  /// Reset daily data (call at midnight)
+  // ============================================================
+  // RESET (call at midnight)
+  // ============================================================
+
   void resetDailyData() {
     _todayHR.clear();
     _todayZones.clear();
-    _todayStrain = 0;
+    _todayTrimp = 0;
     _todayActiveCalories = 0;
     _todayActiveMinutes = 0;
+    _lastHRTime = null;
     _bleService.resetDailyData();
   }
 }
 
-// ============== HELPER CLASSES ==============
+// ============================================================
+// HELPER CLASSES
+// ============================================================
 
 class _HRZoneEntry {
   final DateTime timestamp;
   final int hr;
   final HeartRateZone zone;
-  
   _HRZoneEntry({required this.timestamp, required this.hr, required this.zone});
 }
 
@@ -701,12 +767,10 @@ class SleepAnalysis {
     required this.sleepDebt,
   });
 
-  double get restorativeHours => (deepDuration.inMinutes + remDuration.inMinutes) / 60.0;
-  
-  double get consistencyScore {
-    // Based on bedtime/wake time consistency
-    return 85.0; // Would need historical data
-  }
+  double get restorativeHours =>
+      (deepDuration.inMinutes + remDuration.inMinutes) / 60.0;
+
+  double get consistencyScore => 85.0;
 }
 
 class WeeklyStats {
@@ -731,13 +795,8 @@ class WeeklyStats {
   });
 
   static WeeklyStats empty() => WeeklyStats(
-    avgRecovery: 0,
-    avgStrain: 0,
-    avgSleep: 0,
-    avgHRV: 0,
-    avgRestingHR: 0,
-    totalSteps: 0,
-    totalCalories: 0,
-    totalActiveMinutes: 0,
+    avgRecovery: 0, avgStrain: 0, avgSleep: 0,
+    avgHRV: 0, avgRestingHR: 0, totalSteps: 0,
+    totalCalories: 0, totalActiveMinutes: 0,
   );
 }

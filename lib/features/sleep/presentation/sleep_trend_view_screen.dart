@@ -31,7 +31,7 @@ class _SleepTrendViewScreenState extends State<SleepTrendViewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+      backgroundColor: const Color(0xFF000000),
       appBar: _buildAppBar(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -112,7 +112,7 @@ class _SleepTrendViewScreenState extends State<SleepTrendViewScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFF10141A),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF1C2129), width: 1),
+        border: Border.all(color: const Color(0xFF1A1A1A), width: 1),
       ),
       child: Row(
         children: [
@@ -159,7 +159,7 @@ class _SleepTrendViewScreenState extends State<SleepTrendViewScreen> {
   Widget _buildPeriodSegments() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1C2129),
+        color: const Color(0xFF1A1A1A),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -344,7 +344,7 @@ class _SleepTrendViewScreenState extends State<SleepTrendViewScreen> {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: 25,
-                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1C2129), strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: chartData.asMap().entries.map((e) {
