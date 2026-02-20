@@ -115,7 +115,7 @@ class _JournalScreenState extends State<JournalScreen> {
                               Icon(Icons.book_outlined, size: 64, color: Colors.grey.shade600),
                               const SizedBox(height: 16),
                               Text(
-                                'Bugun hech narsa qo\'shilmagan',
+                                'Today hech narsa qo\'shilmagan',
                                 style: TextStyle(color: Colors.grey.shade400, fontSize: 16),
                               ),
                             ],
@@ -421,7 +421,7 @@ class _AddEntryDialogState extends State<_AddEntryDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Bekor'),
+          child: const Text('Cancel'),
         ),
         ElevatedButton(
           onPressed: () {

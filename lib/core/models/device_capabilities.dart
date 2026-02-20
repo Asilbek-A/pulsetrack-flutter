@@ -131,8 +131,8 @@ class DeviceCapabilities {
 }
 
 /// Known device profiles with their typical capabilities
-class KnownDeviceProfiles {
-  static DeviceCapabilities getProfile(String deviceName) {
+class KnownDeviceProfilees {
+  static DeviceCapabilities getProfilee(String deviceName) {
     String name = deviceName.toLowerCase();
     
     // ========== HUAWEI ==========

@@ -6,7 +6,7 @@ import '../../../core/services/territory_service.dart';
 import '../../../core/api_client.dart';
 
 enum PostPrivacy {
-  publicAll,      // 🌍 Barcha foydalanuvchilarga
+  publicAll,      // 🌍 All users
   community,      // 👥 Community'ga
   privateOnly,    // 🔒 Faqat o'zimda
 }
@@ -28,7 +28,7 @@ class WorkoutSummaryScreen extends StatefulWidget {
     required this.avgHR,
     required this.calories,
     required this.strain,
-    this.workoutType = 'Yugurish',
+    this.workoutType = 'Running',
   });
 
   @override
@@ -66,7 +66,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text('Mashq yakunlandi!'),
+        title: const Text('Exercise yakunlandi!'),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -131,7 +131,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
               maxLength: 120,
               style: const TextStyle(fontSize: 14),
               decoration: InputDecoration(
-                hintText: 'Masalan: Bugun zo‘r yugurish bo‘ldi! 💪',
+                hintText: 'Masalan: Today zo‘r yugurish bo‘ldi! 💪',
                 counterText: '',
                 filled: true,
                 fillColor: const Color(0xFF10141A),
@@ -247,7 +247,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             
             _PrivacyOption(
               icon: Icons.public,
-              title: 'Barcha foydalanuvchilarga',
+              title: 'All users',
               subtitle: 'Global feed - hamma ko\'radi',
               color: Colors.green,
               isSelected: _selectedPrivacy == PostPrivacy.publicAll,
@@ -386,13 +386,13 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       String message;
       switch (_selectedPrivacy!) {
         case PostPrivacy.publicAll:
-          message = 'Mashq saqlandi va barcha foydalanuvchilarga ko\'rsatildi! 🌍';
+          message = 'Exercise saqlandi va barcha foydalanuvchilarga ko\'rsatildi! 🌍';
           break;
         case PostPrivacy.community:
-          message = 'Mashq saqlandi va community\'ga post qilindi! 👥';
+          message = 'Exercise saqlandi va community\'ga post qilindi! 👥';
           break;
         case PostPrivacy.privateOnly:
-          message = 'Mashq shaxsiy arxivga saqlandi! 🔒';
+          message = 'Exercise shaxsiy arxivga saqlandi! 🔒';
           break;
       }
       
@@ -411,7 +411,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Xatolik yuz berdi: $e'),
+          content: Text('Errorlik yuz berdi: $e'),
           backgroundColor: Colors.red,
         ),
       );

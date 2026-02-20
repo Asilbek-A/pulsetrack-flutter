@@ -2,7 +2,7 @@
 
 enum WeightGoal {
   lose, // Ozmoqchi
-  maintain, // Saqlash
+  maintain, // Save
   gain; // Semirmoqchi
 
   String get displayName {

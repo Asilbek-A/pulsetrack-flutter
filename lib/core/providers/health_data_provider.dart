@@ -86,8 +86,8 @@ class HealthDataProvider extends ChangeNotifier {
   DailySummary? _lastDailySummary;
   final List<DailySummary> _dailyHistory = [];
   
-  // User Profile
-  UserHealthProfile _userProfile = UserHealthProfile.defaultProfile();
+  // User Profilee
+  UserHealthProfilee _userProfilee = UserHealthProfilee.defaultProfilee();
 
   // Age calculation
   BiologicalAge? _biologicalAge;
@@ -171,8 +171,8 @@ class HealthDataProvider extends ChangeNotifier {
     heartRate: _currentHR > 0 ? _currentHR : null,
   );
 
-  // User Profile
-  UserHealthProfile get userProfile => _userProfile;
+  // User Profilee
+  UserHealthProfilee get userProfilee => _userProfilee;
 
   // Age
   BiologicalAge? get biologicalAge => _biologicalAge;
@@ -304,7 +304,7 @@ class HealthDataProvider extends ChangeNotifier {
         avgSpO2 = spo2Values.reduce((a, b) => a + b) / spo2Values.length;
       }
 
-      // Nafas tezligi (uyqudagi)
+      // Respiratory Rate (uyqudagi)
       final respValues = history
           .where((d) => d.avgRespiratoryRate != null && d.avgRespiratoryRate! > 0)
           .map((d) => d.avgRespiratoryRate!)
@@ -317,15 +317,15 @@ class HealthDataProvider extends ChangeNotifier {
 
     // Agar dailyHistory bo'sh bo'lsa — joriy sessiyadan fallback
     avgHRV ??= _currentHRV;
-    avgRestingHR ??= _userProfile.restingHR > 0 ? _userProfile.restingHR : null;
+    avgRestingHR ??= _userProfilee.restingHR > 0 ? _userProfilee.restingHR : null;
     avgRecoveryScore ??= _recoveryScore > 0 ? _recoveryScore : null;
     avgSleepScore ??= _sleepScore > 0 ? _sleepScore.toDouble() : null;
     avgStrainScore ??= _strainScore > 0 ? _strainScore : null;
 
-    final effRestingHR = avgRestingHR ?? _userProfile.restingHR;
+    final effRestingHR = avgRestingHR ?? _userProfilee.restingHR;
 
     _biologicalAge = ageService.calculateBiologicalAge(
-      chronologicalAge: _userProfile.age,
+      chronologicalAge: _userProfilee.age,
       currentHRV: avgHRV,
       restingHR: effRestingHR,
       recoveryScore: avgRecoveryScore,
@@ -349,7 +349,7 @@ class HealthDataProvider extends ChangeNotifier {
     final current = _currentHRV;
     if (current == null || current <= 0) return 0;
 
-    final baseline = _userProfile.baselineHRV;
+    final baseline = _userProfilee.baselineHRV;
     if (baseline <= 0) {
       // Fallback: clamp raw ms to 0–100 if baseline not set
       return current.clamp(0.0, 100.0);
@@ -363,7 +363,7 @@ class HealthDataProvider extends ChangeNotifier {
   /// Convert a given HRV value in ms into a 0–100 score using the same method
   double hrvScoreFromMs(double? hrvMs) {
     if (hrvMs == null || hrvMs <= 0) return 0;
-    final baseline = _userProfile.baselineHRV;
+    final baseline = _userProfilee.baselineHRV;
     if (baseline <= 0) {
       return hrvMs.clamp(0.0, 100.0);
     }
@@ -400,9 +400,9 @@ class HealthDataProvider extends ChangeNotifier {
               strainScore: (meta['strainScore'] ?? 0.0).toDouble(),
               sleepScore: (meta['sleepScore'] as num?)?.toInt(),
               avgHR: (meta['avgHR'] ?? 0).toInt(),
-              restingHR: _userProfile.restingHR,
-              maxHR: _userProfile.maxHR,
-              avgHRV: (meta['avgHRV'] ?? _userProfile.baselineHRV).toDouble(),
+              restingHR: _userProfilee.restingHR,
+              maxHR: _userProfilee.maxHR,
+              avgHRV: (meta['avgHRV'] ?? _userProfilee.baselineHRV).toDouble(),
               steps: (meta['steps'] ?? 0).toInt(),
               distance: (meta['distance'] ?? 0.0).toDouble(),
               calories: (meta['calories'] ?? 0.0).toDouble(),
@@ -696,11 +696,11 @@ class HealthDataProvider extends ChangeNotifier {
       avgHR: _hrHistory.isNotEmpty 
           ? _hrHistory.map((r) => r.bpm).reduce((a, b) => a + b) ~/ _hrHistory.length
           : 0,
-      restingHR: _userProfile.restingHR,
+      restingHR: _userProfilee.restingHR,
       maxHR: _hrHistory.isNotEmpty 
           ? _hrHistory.map((r) => r.bpm).reduce((a, b) => a > b ? a : b)
           : 0,
-      avgHRV: _currentHRV ?? _userProfile.baselineHRV,
+      avgHRV: _currentHRV ?? _userProfilee.baselineHRV,
       steps: _todaySteps,
       distance: _todayDistance,
       calories: _todayCalories,
@@ -784,15 +784,15 @@ class HealthDataProvider extends ChangeNotifier {
   // ============== USER PROFILE ==============
 
   /// Set user profile
-  void setUserProfile(UserHealthProfile profile) {
-    _userProfile = profile;
-    _algorithmService.setUserProfile(profile);
+  void setUserProfilee(UserHealthProfilee profile) {
+    _userProfilee = profile;
+    _algorithmService.setUserProfilee(profile);
     _updateCalculations();
     notifyListeners();
   }
 
   /// Update user profile
-  void updateUserProfile({
+  void updateUserProfilee({
     int? age,
     double? heightCm,
     double? weightKg,
@@ -803,18 +803,18 @@ class HealthDataProvider extends ChangeNotifier {
     int? stepsGoal,
     double? caloriesGoal,
   }) {
-    _userProfile = UserHealthProfile(
-      age: age ?? _userProfile.age,
-      heightCm: heightCm ?? _userProfile.heightCm,
-      weightKg: weightKg ?? _userProfile.weightKg,
-      gender: gender ?? _userProfile.gender,
-      restingHR: restingHR ?? _userProfile.restingHR,
-      baselineHRV: baselineHRV ?? _userProfile.baselineHRV,
-      sleepNeedHours: sleepNeedHours ?? _userProfile.sleepNeedHours,
-      stepsGoal: stepsGoal ?? _userProfile.stepsGoal,
-      caloriesGoal: caloriesGoal ?? _userProfile.caloriesGoal,
+    _userProfilee = UserHealthProfilee(
+      age: age ?? _userProfilee.age,
+      heightCm: heightCm ?? _userProfilee.heightCm,
+      weightKg: weightKg ?? _userProfilee.weightKg,
+      gender: gender ?? _userProfilee.gender,
+      restingHR: restingHR ?? _userProfilee.restingHR,
+      baselineHRV: baselineHRV ?? _userProfilee.baselineHRV,
+      sleepNeedHours: sleepNeedHours ?? _userProfilee.sleepNeedHours,
+      stepsGoal: stepsGoal ?? _userProfilee.stepsGoal,
+      caloriesGoal: caloriesGoal ?? _userProfilee.caloriesGoal,
     );
-    _algorithmService.setUserProfile(_userProfile);
+    _algorithmService.setUserProfilee(_userProfilee);
     _updateCalculations();
     notifyListeners();
   }
@@ -918,8 +918,8 @@ class HealthDataProvider extends ChangeNotifier {
       // Walking: ~0.5 kcal per kg per km
       final isRunning = _gpsSpeed > 5.0; // > 5 km/h = running
       final caloriesPerKm = isRunning 
-          ? _userProfile.weightKg * 1.0 
-          : _userProfile.weightKg * 0.5;
+          ? _userProfilee.weightKg * 1.0 
+          : _userProfilee.weightKg * 0.5;
       
       final distanceKm = _gpsDistance / 1000.0;
       final estimatedCalories = caloriesPerKm * distanceKm;
@@ -928,7 +928,7 @@ class HealthDataProvider extends ChangeNotifier {
       _todayActiveCalories = _gpsTrackingBaseCalories + estimatedCalories;
       
       // Update total calories
-      _todayCalories = _userProfile.bmr + _todayActiveCalories;
+      _todayCalories = _userProfilee.bmr + _todayActiveCalories;
       
       // Update strain based on GPS activity
       // Higher speed and distance = higher strain

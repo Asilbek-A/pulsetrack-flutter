@@ -184,7 +184,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                     Expanded(
                       child: _StatCard(
                         icon: Icons.local_fire_department,
-                        label: 'Bugungi strain',
+                        label: 'Today's strain',
                         value: healthData.strainScore.toStringAsFixed(1),
                         color: Colors.orange,
                       ),
@@ -193,7 +193,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                     Expanded(
                       child: _StatCard(
                         icon: Icons.show_chart,
-                        label: 'Bugungi qadam',
+                        label: 'Today's steps',
                         value: healthData.todaySteps.toString(),
                         color: Colors.blue,
                       ),
@@ -253,7 +253,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             // Workout Types
             _WorkoutTypeCard(
               icon: Icons.directions_run,
-              title: 'Yugurish (Outdoor)',
+              title: 'Running (Outdoor)',
               subtitle: 'GPS xarita + real-time tracking',
               color: const Color(0xFF00E0FF),
               onTap: () {
@@ -269,8 +269,8 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             
             _WorkoutTypeCard(
               icon: Icons.directions_bike,
-              title: 'Velosiped',
-              subtitle: 'Velosipedda sayr',
+              title: 'Cycling',
+              subtitle: 'Cyclingda sayr',
               color: const Color(0xFF10B981),
               onTap: () {
                 // TODO: Implement cycling workout
@@ -300,7 +300,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             _WorkoutTypeCard(
               icon: Icons.flash_on,
               title: 'HIIT',
-              subtitle: 'Yuqori intensiv mashq',
+              subtitle: 'High intensiv mashq',
               color: const Color(0xFFEF4444),
               onTap: () {
                 // TODO: Implement HIIT workout
@@ -329,7 +329,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             
             _WorkoutTypeCard(
               icon: Icons.directions_walk,
-              title: 'Yurish',
+              title: 'Walking',
               subtitle: 'GPS xarita + tracking',
               color: const Color(0xFF00D47E),
               onTap: () {

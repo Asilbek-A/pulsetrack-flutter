@@ -11,7 +11,7 @@ class HealthAlgorithmService {
 
   final BleHealthService _bleService = BleHealthService();
 
-  UserHealthProfile _userProfile = UserHealthProfile.defaultProfile();
+  UserHealthProfilee _userProfilee = UserHealthProfilee.defaultProfilee();
 
   // Today's accumulated data
   final List<HeartRateReading> _todayHR = [];
@@ -40,7 +40,7 @@ class HealthAlgorithmService {
   Function(DateTime bedTime, DateTime wakeTime)? onSleepSessionComplete;
 
   // Getters
-  UserHealthProfile get userProfile => _userProfile;
+  UserHealthProfilee get userProfilee => _userProfilee;
   ActivityType get currentActivity => _currentActivity;
   bool get isSleeping => _isSleeping;
   double get todayActiveCalories => _todayActiveCalories;
@@ -53,25 +53,25 @@ class HealthAlgorithmService {
     _bleService.activityStream.listen(_processActivityReading);
   }
 
-  void setUserProfile(UserHealthProfile profile) {
-    _userProfile = profile;
+  void setUserProfilee(UserHealthProfilee profile) {
+    _userProfilee = profile;
   }
 
-  void updateProfile({
+  void updateProfilee({
     int? age, double? heightCm, double? weightKg, Gender? gender,
     int? restingHR, double? baselineHRV, double? sleepNeedHours,
     int? stepsGoal, double? caloriesGoal,
   }) {
-    _userProfile = UserHealthProfile(
-      age: age ?? _userProfile.age,
-      heightCm: heightCm ?? _userProfile.heightCm,
-      weightKg: weightKg ?? _userProfile.weightKg,
-      gender: gender ?? _userProfile.gender,
-      restingHR: restingHR ?? _userProfile.restingHR,
-      baselineHRV: baselineHRV ?? _userProfile.baselineHRV,
-      sleepNeedHours: sleepNeedHours ?? _userProfile.sleepNeedHours,
-      stepsGoal: stepsGoal ?? _userProfile.stepsGoal,
-      caloriesGoal: caloriesGoal ?? _userProfile.caloriesGoal,
+    _userProfilee = UserHealthProfilee(
+      age: age ?? _userProfilee.age,
+      heightCm: heightCm ?? _userProfilee.heightCm,
+      weightKg: weightKg ?? _userProfilee.weightKg,
+      gender: gender ?? _userProfilee.gender,
+      restingHR: restingHR ?? _userProfilee.restingHR,
+      baselineHRV: baselineHRV ?? _userProfilee.baselineHRV,
+      sleepNeedHours: sleepNeedHours ?? _userProfilee.sleepNeedHours,
+      stepsGoal: stepsGoal ?? _userProfilee.stepsGoal,
+      caloriesGoal: caloriesGoal ?? _userProfilee.caloriesGoal,
     );
   }
 
@@ -82,7 +82,7 @@ class HealthAlgorithmService {
   void _processHeartRateReading(HeartRateReading reading) {
     _todayHR.add(reading);
 
-    final zone = HeartRateZone.fromBPM(reading.bpm, _userProfile.maxHR);
+    final zone = HeartRateZone.fromBPM(reading.bpm, _userProfilee.maxHR);
 
     // Time delta since last reading (seconds)
     final now = reading.timestamp;
@@ -104,7 +104,7 @@ class HealthAlgorithmService {
     _todayActiveCalories += _calculateCaloriesPerSecond(reading.bpm) * dtSeconds;
 
     // Active minutes: HR > 50% max HR
-    if (reading.bpm > _userProfile.maxHR * 0.5) {
+    if (reading.bpm > _userProfilee.maxHR * 0.5) {
       _todayActiveMinutes = (_todayActiveMinutes + dtSeconds / 60).round();
     }
 
@@ -117,8 +117,8 @@ class HealthAlgorithmService {
   /// TRIMP = Σ(dt_min × HRr × 0.86 × e^(1.67 × HRr))   [female]
   /// where HRr = (HR - HRrest) / (HRmax - HRrest)
   double _computeTrimp(int hr, double dtSeconds) {
-    final hrRest = (_bleService.getRestingHR() ?? _userProfile.restingHR).toDouble();
-    final hrMax = _userProfile.maxHR.toDouble();
+    final hrRest = (_bleService.getRestingHR() ?? _userProfilee.restingHR).toDouble();
+    final hrMax = _userProfilee.maxHR.toDouble();
 
     if (hr <= hrRest || hrMax <= hrRest) return 0;
 
@@ -126,7 +126,7 @@ class HealthAlgorithmService {
     final dtMin = dtSeconds / 60.0;
 
     double trimp;
-    if (_userProfile.gender == Gender.female) {
+    if (_userProfilee.gender == Gender.female) {
       trimp = dtMin * hrr * 0.86 * math.exp(1.67 * hrr);
     } else {
       trimp = dtMin * hrr * 0.64 * math.exp(1.92 * hrr);
@@ -174,7 +174,7 @@ class HealthAlgorithmService {
 
     // --- Resting HR component (20%) ---
     double rhrScore = 50.0;
-    final currentRHR = _bleService.getRestingHR() ?? _userProfile.restingHR;
+    final currentRHR = _bleService.getRestingHR() ?? _userProfilee.restingHR;
     final baselineRHR = _effectiveRhrBaseline();
     if (currentRHR > 0 && baselineRHR > 0) {
       // Lower RHR than baseline = better recovery
@@ -206,7 +206,7 @@ class HealthAlgorithmService {
     if (_hrvBaseline28.isNotEmpty) {
       return _hrvBaseline28.reduce((a, b) => a + b) / _hrvBaseline28.length;
     }
-    return _userProfile.baselineHRV > 0 ? _userProfile.baselineHRV : 50.0;
+    return _userProfilee.baselineHRV > 0 ? _userProfilee.baselineHRV : 50.0;
   }
 
   /// Effective RHR baseline: 28-day rolling average or user profile value
@@ -214,7 +214,7 @@ class HealthAlgorithmService {
     if (_rhrBaseline28.isNotEmpty) {
       return _rhrBaseline28.reduce((a, b) => a + b) / _rhrBaseline28.length.toDouble();
     }
-    return _userProfile.restingHR > 0 ? _userProfile.restingHR.toDouble() : 60.0;
+    return _userProfilee.restingHR > 0 ? _userProfilee.restingHR.toDouble() : 60.0;
   }
 
   /// Add nightly baseline values (call after each sleep session)
@@ -351,7 +351,7 @@ class HealthAlgorithmService {
     final avgSleepHRV = _calculateSleepHRV(sleepHR);
     final minSleepHR = sleepHR.isNotEmpty
         ? sleepHR.map((r) => r.bpm).reduce((a, b) => a < b ? a : b)
-        : _userProfile.restingHR;
+        : _userProfilee.restingHR;
     if (avgSleepHRV > 0) {
       addNightlyBaseline(hrv: avgSleepHRV, rhr: minSleepHR);
     }
@@ -379,7 +379,7 @@ class HealthAlgorithmService {
     required double previousStrain,
     required double sleepDebt,
   }) {
-    final base = _userProfile.sleepNeedHours;
+    final base = _userProfilee.sleepNeedHours;
     final strainAddition = (previousStrain / 21.0) * 1.5;
     final debtAddition = (sleepDebt * 0.2).clamp(0.0, 1.0);
     return base + strainAddition + debtAddition;
@@ -496,7 +496,7 @@ class HealthAlgorithmService {
       stages.where((s) => s.type == SleepStageType.awake).length;
 
   void _detectSleepFromHR(HeartRateReading reading) {
-    final threshold = (_userProfile.restingHR * 1.1).round();
+    final threshold = (_userProfilee.restingHR * 1.1).round();
 
     if (!_isSleeping && reading.bpm < threshold) {
       final recentLow = _todayHR.reversed.take(20)
@@ -558,7 +558,7 @@ class HealthAlgorithmService {
     }
 
     // HR elevation vs resting
-    final rhr = _bleService.getRestingHR() ?? _userProfile.restingHR;
+    final rhr = _bleService.getRestingHR() ?? _userProfilee.restingHR;
     if (currentHR > 0 && rhr > 0) {
       final elevation = (currentHR - rhr) / rhr;
       if (elevation > 0.4)       stress += 20;
@@ -577,11 +577,11 @@ class HealthAlgorithmService {
   // ============================================================
 
   double _calculateCaloriesPerSecond(int hr) {
-    final age = _userProfile.age.toDouble();
-    final weight = _userProfile.weightKg;
+    final age = _userProfilee.age.toDouble();
+    final weight = _userProfilee.weightKg;
 
     double calPerMin;
-    if (_userProfile.gender == Gender.male) {
+    if (_userProfilee.gender == Gender.male) {
       calPerMin = (-55.0969 + 0.6309 * hr + 0.1988 * weight + 0.2017 * age) / 4.184;
     } else {
       calPerMin = (-20.4022 + 0.4472 * hr - 0.1263 * weight + 0.074 * age) / 4.184;
@@ -593,10 +593,10 @@ class HealthAlgorithmService {
   CaloriesData calculateDailyCalories({double? customGoal}) {
     return CaloriesData(
       timestamp: DateTime.now(),
-      totalCalories: _userProfile.bmr + _todayActiveCalories,
+      totalCalories: _userProfilee.bmr + _todayActiveCalories,
       activeCalories: _todayActiveCalories,
-      bmr: _userProfile.bmr,
-      goal: customGoal ?? _userProfile.caloriesGoal,
+      bmr: _userProfilee.bmr,
+      goal: customGoal ?? _userProfilee.caloriesGoal,
     );
   }
 
@@ -672,7 +672,7 @@ class HealthAlgorithmService {
       currentStress: calculateStressLevel(),
       todaySteps: _bleService.todaySteps,
       todayDistance: _bleService.todayDistance,
-      todayCalories: _userProfile.bmr + _todayActiveCalories,
+      todayCalories: _userProfilee.bmr + _todayActiveCalories,
       todayActiveCalories: _todayActiveCalories,
       todayActiveMinutes: _todayActiveMinutes,
       currentStrain: calculateStrainScore(),

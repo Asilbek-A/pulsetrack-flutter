@@ -40,7 +40,7 @@ class _AuthShellState extends State<AuthShell> {
               const SizedBox(height: 8),
               Text(
                 _isLogin
-                    ? 'Profilingizga kiring va ma\'lumotlaringizni kuzating'
+                    ? 'Profileingizga kiring va ma\'lumotlaringizni kuzating'
                     : 'Yangi profil yarating va kuzatishni boshlang',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.grey),

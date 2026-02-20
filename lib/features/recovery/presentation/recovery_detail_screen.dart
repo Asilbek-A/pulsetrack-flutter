@@ -79,7 +79,7 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
         final recoveryScore = healthData.recoveryScore;
         final hrvRaw = healthData.currentHRV ?? 0.0;
         final hrv = hrvRaw.clamp(0.0, 100.0).round();
-        final restingHR = healthData.userProfile.restingHR;
+        final restingHR = healthData.userProfilee.restingHR;
         final respiratoryRate = healthData.currentRespiratoryRate ?? 0.0;
         final skinTemp = healthData.currentTemperature != null
             ? (healthData.currentTemperature! - tempBaseline)
@@ -330,18 +330,18 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
   }
 
   String _getRecoveryStatus(int score) {
-    if (score >= 70) return 'Yaxshi tiklangan';
+    if (score >= 70) return 'Good tiklangan';
     if (score >= 40) return 'O\'rtacha';
     return 'Kam tiklangan';
   }
 
   String _getRecoveryAdvice(int score) {
     if (score >= 70) {
-      return 'Tanangiz yaxshi tiklangan. Bugun kuchli mashq qilishingiz mumkin!';
+      return 'Tanangiz yaxshi tiklangan. Today kuchli mashq qilishingiz mumkin!';
     } else if (score >= 40) {
-      return 'O\'rtacha tiklanish. Bugun engil mashq bilan cheklanishni tavsiya qilamiz.';
+      return 'O\'rtacha tiklanish. Today engil mashq bilan cheklanishni tavsiya qilamiz.';
     }
-    return 'Tanangiz hali to\'liq tiklanmagan. Bugun dam oling.';
+    return 'Tanangiz hali to\'liq tiklanmagan. Today dam oling.';
   }
 
   Widget _buildMetrics(int hrv, int restingHR, double respiratoryRate, double skinTemp, int recoveryScore) {
@@ -552,7 +552,7 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
                 child: MetricLockMini(
                   daysCollected: days,
                   requiredDays: MetricUnlockService.kRespiratoryRateDays,
-                  metricName: 'Nafas Olish',
+                  metricName: 'Respiratory Rate',
                   borderRadius: BorderRadius.circular(12),
                   child: _RecoveryMetricCard(
                     title: 'RESPIRATORY RATE',
@@ -573,7 +573,7 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
                 child: MetricLockMini(
                   daysCollected: days,
                   requiredDays: MetricUnlockService.kTemperatureDays,
-                  metricName: 'Harorat',
+                  metricName: 'Temperature',
                   borderRadius: BorderRadius.circular(12),
                   child: _RecoveryMetricCard(
                     title: 'SKIN TEMPERATURE',
@@ -1071,11 +1071,11 @@ class _RecoveryPerformanceDetail extends StatelessWidget {
 
   String _getRecoveryAdvice(int score) {
     if (score >= 70) {
-      return 'Tanangiz yaxshi tiklangan. Bugun kuchli mashq qilishingiz mumkin!';
+      return 'Tanangiz yaxshi tiklangan. Today kuchli mashq qilishingiz mumkin!';
     } else if (score >= 40) {
-      return 'O\'rtacha tiklanish. Bugun engil mashq bilan cheklanishni tavsiya qilamiz.';
+      return 'O\'rtacha tiklanish. Today engil mashq bilan cheklanishni tavsiya qilamiz.';
     }
-    return 'Tanangiz hali to\'liq tiklanmagan. Bugun dam oling.';
+    return 'Tanangiz hali to\'liq tiklanmagan. Today dam oling.';
   }
 }
 
@@ -1166,7 +1166,7 @@ class _RecoveryCalibrationBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Recovery $remaining kun keyin ochiladi',
+                  'Recovery $remaining days keyin ochiladi',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,

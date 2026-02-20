@@ -70,11 +70,11 @@ class _RootState extends State<_Root> {
     final profileComplete = prefs.getBool('profile_complete') ?? false;
     
     // Check profile completeness if logged in
-    bool isProfileComplete = profileComplete;
+    bool isProfileeComplete = profileComplete;
     if (isLoggedIn && !profileComplete) {
       try {
         final userService = UserService();
-        final profile = await userService.getProfile();
+        final profile = await userService.getProfilee();
         if (profile != null) {
           // Check if required fields are filled
           final hasName = (profile['firstName'] != null && 
@@ -89,10 +89,10 @@ class _RootState extends State<_Root> {
           final hasWeight = profile['weightKg'] != null && 
                            profile['weightKg'] > 0;
           
-          isProfileComplete = hasName && hasBirthDate && hasGender && 
+          isProfileeComplete = hasName && hasBirthDate && hasGender && 
                              hasHeight && hasWeight;
           
-          if (isProfileComplete) {
+          if (isProfileeComplete) {
             await prefs.setBool('profile_complete', true);
           }
         }
@@ -104,7 +104,7 @@ class _RootState extends State<_Root> {
     return {
       'isLoggedIn': isLoggedIn,
       'permissionsAsked': permissionsAsked,
-      'profileComplete': isProfileComplete,
+      'profileComplete': isProfileeComplete,
     };
   }
 
@@ -162,7 +162,7 @@ class _MainShellState extends State<MainShell> {
     HealthScreen(),
     ActivityScreen(),
     CommunityScreen(),
-    ProfileScreen(),
+    ProfileeScreen(),
   ];
 
   @override

@@ -473,10 +473,10 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
 
   String _getStrainAdvice(double currentStrain, double targetStrain) {
     if (currentStrain >= targetStrain) {
-      return 'Kunlik maqsadga yetdingiz! Bugun yaxshi mashq bo\'ldi.';
+      return 'Kunlik maqsadga yetdingiz! Today yaxshi mashq bo\'ldi.';
     }
     final remaining = targetStrain - currentStrain;
-    return 'Maqsadga yetish uchun yana ${remaining.toStringAsFixed(1)} strain kerak.';
+    return 'Goalga yetish uchun yana ${remaining.toStringAsFixed(1)} strain kerak.';
   }
 
   Widget _buildInfoBox(double currentStrain, double targetStrain) {
@@ -1175,10 +1175,10 @@ class _StrainPerformanceDetail extends StatelessWidget {
 
   String _getStrainAdvice(double currentStrain, double targetStrain) {
     if (currentStrain >= targetStrain) {
-      return 'Kunlik maqsadga yetdingiz! Bugun yaxshi mashq bo\'ldi.';
+      return 'Kunlik maqsadga yetdingiz! Today yaxshi mashq bo\'ldi.';
     }
     final remaining = targetStrain - currentStrain;
-    return 'Maqsadga yetish uchun yana ${remaining.toStringAsFixed(1)} strain kerak.';
+    return 'Goalga yetish uchun yana ${remaining.toStringAsFixed(1)} strain kerak.';
   }
 }
 

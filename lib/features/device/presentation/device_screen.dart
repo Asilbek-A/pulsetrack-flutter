@@ -45,7 +45,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           title: const Text(
-            'Qurilmani ulash',
+            'Connect Device',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
           ),
           actions: [
@@ -164,7 +164,7 @@ class _ConnectionStatusCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  provider.isConnected ? 'Ulangan' : 'Ulanmagan',
+                  provider.isConnected ? 'Connected' : 'Disconnected',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
@@ -173,7 +173,7 @@ class _ConnectionStatusCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  provider.connectedDeviceName ?? 'Qurilmani qidiring',
+                  provider.connectedDeviceName ?? 'Search for device',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey.shade400,
@@ -643,7 +643,7 @@ class _ScanSectionState extends State<_ScanSection> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Qurilmani ulash uchun Bluetooth-ni yoqing',
+              'Connect Device uchun Bluetooth-ni yoqing',
               style: TextStyle(color: Colors.grey.shade400, fontSize: 14),
             ),
           ],
@@ -776,7 +776,7 @@ class _ScanSectionState extends State<_ScanSection> {
                       Text(
                         widget.provider.isScanning
                             ? 'Qidirilmoqda...'
-                            : 'Qurilmani ulash',
+                            : 'Connect Device',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 18,
@@ -925,7 +925,7 @@ class _ScanSectionState extends State<_ScanSection> {
       
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Qurilma topilmadi. Qurilma yaqinda va yoqilganligini tekshiring.'),
+          content: Text('No device found. Qurilma yaqinda va yoqilganligini tekshiring.'),
           backgroundColor: Colors.orange,
         ),
       );

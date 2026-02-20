@@ -4,7 +4,7 @@ class UserService {
   final ApiClient _apiClient = ApiClient.instance;
 
   /// Get current user profile
-  Future<Map<String, dynamic>?> getProfile() async {
+  Future<Map<String, dynamic>?> getProfilee() async {
     try {
       final response = await _apiClient.dio.get('/users/me');
       return response.data as Map<String, dynamic>;
@@ -15,7 +15,7 @@ class UserService {
   }
 
   /// Update user profile
-  Future<Map<String, dynamic>?> updateProfile({
+  Future<Map<String, dynamic>?> updateProfilee({
     String? firstName,
     String? lastName,
     String? email,

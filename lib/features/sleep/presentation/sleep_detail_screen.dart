@@ -65,7 +65,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
           ).toList();
           
           if (sleepHR.isNotEmpty) {
-            final restingHR = healthData.userProfile.restingHR;
+            final restingHR = healthData.userProfilee.restingHR;
             final avgHR = sleepHR.map((r) => r.bpm).reduce((a, b) => a + b) / sleepHR.length;
             
             // Calculate stress based on HR elevation and HRV
@@ -1207,7 +1207,7 @@ class _FullCirclePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     // -90 gradus (yuqori) dan boshlab, progress * 360 gradus
-    const startAngle = -math.pi / 2; // Yuqoridan boshlash
+    const startAngle = -math.pi / 2; // Highdan boshlash
     final sweepAngle = 2 * math.pi * progress; // To'liq doira uchun 2*pi
 
     canvas.drawArc(
@@ -1509,7 +1509,7 @@ class _HoursOfSleepCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Uyqu paytida yurak urishi tezligi pasayadi. Past yurak urishi yaxshi dam olishni bildiradi.',
+                      'Heart rate naturally decreases during sleep. A lower heart rate indicates better recovery.',
                       style: TextStyle(fontSize: 13, color: Colors.grey.shade400, height: 1.5),
                     ),
                   ],
@@ -2045,7 +2045,7 @@ class _SleepStagesCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Chuqur uyqu tanani tiklaydigan eng muhim bosqich. Muskullar va to\'qimalar tiklanadi.',
+                      'Deep Sleep is the most restorative stage. Muscles and tissues repair and grow during this phase.',
                       style: TextStyle(fontSize: 13, color: Colors.grey.shade400, height: 1.5),
                     ),
                     const Divider(color: Color(0xFF1A1A1A), height: 24),
@@ -2055,7 +2055,7 @@ class _SleepStagesCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'REM uyqu miyani tiklaydigan va xotira mustahkamlaydigan bosqich. Tushlar ko\'rish bu bosqichda bo\'ladi.',
+                      'REM Sleep restores the brain and consolidates memory. Dreaming occurs during this stage.',
                       style: TextStyle(fontSize: 13, color: Colors.grey.shade400, height: 1.5),
                     ),
                   ],
@@ -3699,7 +3699,7 @@ class _SleepEfficiencyDetail extends StatelessWidget {
               _DetailRow('WAKE EVENTS', '$wakeEvents'),
               const SizedBox(height: 8),
               Text(
-                'Uyquda $wakeEvents marta uyg\'ongansiz. Ideal: 10 dan kam.',
+                'You woke up $wakeEvents times during sleep. Ideal: fewer than 10.',
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
               ),
             ],
@@ -3836,7 +3836,7 @@ class _SleepStressDetail extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Uyqu stress darajasi yurak urish tezligi va HRV asosida hisoblanadi. Past stress yaxshi uyqu sifatini bildiradi.',
+                'Sleep stress is calculated from heart rate and HRV. Low stress indicates better sleep quality and recovery.',
                 style: TextStyle(fontSize: 13, color: Colors.grey.shade400, height: 1.5),
               ),
             ],
@@ -3858,7 +3858,7 @@ class _SleepStressDetail extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Yuqori stress aniqlandi. Relaksatsiya texnikalarini sinab ko\'ring.',
+                    'High stress aniqlandi. Relaksatsiya texnikalarini sinab ko\'ring.',
                     style: const TextStyle(color: Colors.orange, fontSize: 13),
                   ),
                 ),
@@ -4206,8 +4206,8 @@ class _SleepPerformanceDetail extends StatelessWidget {
                           const SizedBox(height: 8),
                           Text(
                             performance < 70
-                                ? 'Uyqu sifatini yaxshilash uchun erta yotish va muntazam uyqu rejimini saqlash tavsiya etiladi. Har kuni bir xil vaqtda yotish va uyg\'onish yaxshi uyqu uchun muhimdir.'
-                                : 'Uyqu sifatini yanada yaxshilash uchun stress darajasini kamaytirish, uyqu oldidan relaksatsiya qilish va uyqu vaqtini optimallashtirish mumkin.',
+                                ? 'To improve Sleep Quality, try going to bed earlier and maintaining a consistent sleep schedule. Going to sleep and waking up at the same time each day is key.'
+                                : 'To further improve Sleep Quality, reduce stress, avoid screens before bed, and keep a relaxing pre-sleep routine to optimize your sleep timing.',
                             style: const TextStyle(color: Colors.orange, fontSize: 13, height: 1.5),
                           ),
                         ],

@@ -3,10 +3,10 @@ import '../services/metric_unlock_service.dart';
 
 /// WHOOP-style metric wrapper.
 ///
-/// Agar metrika hali ochilmagan bo'lsa:
-///   - Child to'liq ko'rinadi (blur yo'q, lock yo'q)
-///   - Bosiganda info bottom-sheet chiqadi
-/// Agar ochilgan bo'lsa — child oddiy ko'rsatiladi.
+/// If the metric is not yet unlocked:
+///   - Child is shown normally (no blur, no lock icon)
+///   - Tapping shows an info bottom-sheet
+/// If unlocked — child is shown as-is.
 class MetricLockOverlay extends StatelessWidget {
   final int daysCollected;
   final int requiredDays;
@@ -29,12 +29,9 @@ class MetricLockOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Ochiq bo'lsa to'g'ridan-to'g'ri ko'rsat
     if (MetricUnlockService.isUnlocked(daysCollected, requiredDays)) {
       return child;
     }
-
-    // Lock bo'lsa — child ko'rsatiladi, lekin tap ushlanadi
     return GestureDetector(
       onTap: () => _showInfoSheet(context),
       behavior: HitTestBehavior.opaque,
@@ -45,7 +42,6 @@ class MetricLockOverlay extends StatelessWidget {
   void _showInfoSheet(BuildContext context) {
     final remaining = MetricUnlockService.daysRemaining(daysCollected, requiredDays);
     final prog = MetricUnlockService.progress(daysCollected, requiredDays);
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -63,7 +59,7 @@ class MetricLockOverlay extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Mini versiya – kichik kartochkalar uchun (Recovery/Strain/Sleep circle)
+// Mini version – for small cards (Recovery / Strain / Sleep circles)
 // ─────────────────────────────────────────────────────────────────────────────
 class MetricLockMini extends StatelessWidget {
   final int daysCollected;
@@ -85,12 +81,9 @@ class MetricLockMini extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Ochiq — oddiy ko'rsat
     if (MetricUnlockService.isUnlocked(daysCollected, requiredDays)) {
       return child;
     }
-
-    // Lock — child ko'rinadi, bosiganda info chiqadi
     return GestureDetector(
       onTap: () => _showInfoSheet(context),
       behavior: HitTestBehavior.opaque,
@@ -101,7 +94,6 @@ class MetricLockMini extends StatelessWidget {
   void _showInfoSheet(BuildContext context) {
     final remaining = MetricUnlockService.daysRemaining(daysCollected, requiredDays);
     final prog = MetricUnlockService.progress(daysCollected, requiredDays);
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -210,8 +202,8 @@ class _MetricInfoSheet extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       isAlmostUnlocked
-                          ? 'Ertaga ochiladi!'
-                          : '$remaining kun qoldi',
+                          ? 'Unlocks tomorrow!'
+                          : '$remaining ${remaining == 1 ? 'day' : 'days'} remaining',
                       style: TextStyle(
                         fontSize: 13,
                         color: _progressColor,
@@ -252,15 +244,16 @@ class _MetricInfoSheet extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Ma\'lumot to\'planishi',
+                'DATA COLLECTED',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11,
                   color: Colors.grey.shade500,
-                  letterSpacing: 0.5,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
-                '$daysCollected / $requiredDays kun',
+                '$daysCollected / $requiredDays days',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey.shade400,
@@ -298,8 +291,8 @@ class _MetricInfoSheet extends StatelessWidget {
               Expanded(
                 child: Text(
                   isAlmostUnlocked
-                      ? 'WHOOP qurilmangizni kiyib turing — ertaga to\'liq ma\'lumot tayyor bo\'ladi!'
-                      : 'WHOOP qurilmangizni $remaining kun kiyib yuring. $metricName avtomatik ravishda ochiladi.',
+                      ? 'Keep wearing your WHOOP — $metricName will be ready tomorrow!'
+                      : 'Keep wearing your WHOOP for $remaining more ${remaining == 1 ? 'day' : 'days'}. $metricName will unlock automatically.',
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey.shade500,

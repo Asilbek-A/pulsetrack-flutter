@@ -3,14 +3,14 @@ import '../../../core/auth_token_storage.dart';
 import '../../../core/services/user_service.dart';
 import '../../territories/presentation/my_territories_screen.dart';
 
-class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+class ProfileeScreen extends StatefulWidget {
+  const ProfileeScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  State<ProfileeScreen> createState() => _ProfileeScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileeScreenState extends State<ProfileeScreen> {
   final UserService _userService = UserService();
   
   // User data
@@ -25,14 +25,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    _loadProfilee();
   }
 
-  Future<void> _loadProfile() async {
+  Future<void> _loadProfilee() async {
     setState(() => _isLoading = true);
     
     try {
-      final profile = await _userService.getProfile();
+      final profile = await _userService.getProfilee();
       
       if (profile != null && mounted) {
         final birthDate = profile['birthDate'] != null 
@@ -77,7 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Profile'),
+        title: const Text('Profilee'),
         centerTitle: true,
         actions: [
           IconButton(
@@ -91,7 +91,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Profile Header
+            // Profilee Header
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -138,14 +138,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 16),
                   OutlinedButton(
-                    onPressed: () => _editProfile(context),
+                    onPressed: () => _editProfilee(context),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Color(0xFF00E0FF)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
-                    child: const Text('Profilni tahrirlash'),
+                    child: const Text('Profileni tahrirlash'),
                   ),
                 ],
               ),
@@ -176,7 +176,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Expanded(
                         child: _StatTile(
                           icon: Icons.calendar_today,
-                          label: 'Yosh',
+                          label: 'Age',
                           value: '$age yosh',
                         ),
                       ),
@@ -224,20 +224,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _MenuTile(
                     icon: Icons.watch,
                     title: 'Qurilmalar',
-                    subtitle: 'Ulangan: PulseTrack Band',
+                    subtitle: 'Connected: PulseTrack Band',
                     onTap: () => _showDevices(context),
                   ),
                   _MenuDivider(),
                   _MenuTile(
                     icon: Icons.notifications,
-                    title: 'Bildirishnomalar',
+                    title: 'Notifications',
                     subtitle: 'Push, email sozlamalari',
                     onTap: () => _showNotificationSettings(context),
                   ),
                   _MenuDivider(),
                   _MenuTile(
                     icon: Icons.bar_chart,
-                    title: 'Statistika',
+                    title: 'Statistics',
                     subtitle: 'Haftalik/Oylik ko\'rsatkichlar',
                     onTap: () => _showStatistics(context),
                   ),
@@ -257,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _MenuDivider(),
                   _MenuTile(
                     icon: Icons.flag,
-                    title: 'Maqsadlar',
+                    title: 'Goallar',
                     subtitle: 'Kunlik, haftalik maqsadlar',
                     onTap: () => _showGoals(context),
                   ),
@@ -283,7 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   _MenuTile(
                     icon: Icons.help_outline,
-                    title: 'Yordam',
+                    title: 'Help',
                     subtitle: 'FAQ, qo\'llanma',
                     onTap: () => _showHelp(context),
                   ),
@@ -291,13 +291,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _MenuTile(
                     icon: Icons.info_outline,
                     title: 'Ilova haqida',
-                    subtitle: 'Versiya 1.0.0',
+                    subtitle: 'Version 1.0.0',
                     onTap: () => _showAbout(context),
                   ),
                   _MenuDivider(),
                   _MenuTile(
                     icon: Icons.privacy_tip_outlined,
-                    title: 'Maxfiylik siyosati',
+                    title: 'Privacy siyosati',
                     onTap: () {},
                   ),
                 ],
@@ -313,7 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: _MenuTile(
                 icon: Icons.logout,
-                title: 'Chiqish',
+                title: 'Sign Out',
                 titleColor: const Color(0xFFEF4444),
                 onTap: () => _logout(context),
               ),
@@ -325,7 +325,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _editProfile(BuildContext context) {
+  void _editProfilee(BuildContext context) {
     final nameController = TextEditingController(text: userName);
     final heightController = TextEditingController(text: height.toString());
     final weightController = TextEditingController(text: weight.toString());
@@ -350,7 +350,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Profilni tahrirlash',
+              'Profileni tahrirlash',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -372,7 +372,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     controller: ageController,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
-                      labelText: 'Yosh',
+                      labelText: 'Age',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -412,14 +412,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   });
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Profil yangilandi!')),
+                    const SnackBar(content: Text('Profile yangilandi!')),
                   );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF00E0FF),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                child: const Text('Saqlash'),
+                child: const Text('Save'),
               ),
             ),
           ],
@@ -442,7 +442,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Sozlamalar',
+              'Settings',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -569,7 +569,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             const SizedBox(width: 6),
                             const Text(
-                              'Ulangan',
+                              'Connected',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Color(0xFF00D47E),
@@ -629,7 +629,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Bildirishnomalar',
+                'Notifications',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -650,7 +650,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Divider(),
               SwitchListTile(
-                title: const Text('Uyqu eslatmasi'),
+                title: const Text('Sleep Reminder'),
                 subtitle: const Text('Yotish vaqti yaqinlashganda'),
                 value: sleepReminder,
                 activeColor: const Color(0xFF00E0FF),
@@ -672,7 +672,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showStatistics(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Statistika sahifasi tez orada!')),
+      const SnackBar(content: Text('Statistics sahifasi tez orada!')),
     );
   }
 
@@ -690,7 +690,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Maqsadlar',
+              'Goallar',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -707,7 +707,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 12),
             _GoalTile(
               icon: Icons.bedtime,
-              title: 'Uyqu davomiyligi',
+              title: 'Sleep Duration',
               current: 7.5,
               target: 8.0,
               unit: 'soat',
@@ -766,7 +766,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showHelp(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Yordam sahifasi tez orada!')),
+      const SnackBar(content: Text('Help sahifasi tez orada!')),
     );
   }
 
@@ -782,8 +782,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       children: [
         const Text(
-          'PulseTrack - sog\'liqingizni kuzatuvchi ilova. '
-          'Uyqu, tiklanish, yuklama va boshqa ko\'rsatkichlarni real vaqtda kuzating.',
+          'PulseTrack — your health tracking app. '
+          'Monitor sleep, recovery, strain, and all your key metrics in real time.',
         ),
       ],
     );
@@ -795,12 +795,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Chiqish'),
+        title: const Text('Sign Out'),
         content: const Text('Haqiqatan ham chiqmoqchimisiz?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Bekor'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -813,7 +813,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFEF4444),
             ),
-            child: const Text('Chiqish'),
+            child: const Text('Sign Out'),
           ),
         ],
       ),

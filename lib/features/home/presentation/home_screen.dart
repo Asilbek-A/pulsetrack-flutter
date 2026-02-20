@@ -401,12 +401,12 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF10141A),
         title: const Text(
-            'Strain ma\'lumotlari yo\'q',
+            'No Strain data yet',
             style: TextStyle(color: Colors.white),
           ),
           content: const Text(
-            'Strain ko\'rinishi uchun yurak urishi ma\'lumotlari yetarli bo\'lishi va kun davomida yetarlicha faoliyat (yurish, yugurish, mashq) bo\'lishi kerak.\n\n'
-            'Qurilmani taqib, odatdagidek kunlik harakat qiling – keyingi kunlarda Strain & Recovery grafigi to\'ladi.',
+            'Strain requires sufficient heart rate data and enough daily activity (walking, running, exercise) collected over several days.\n\n'
+            'Wear your device and go about your daily routine — Strain & Recovery charts will fill in over the coming days.',
             style: TextStyle(color: Colors.grey, fontSize: 13),
           ),
           actions: [
@@ -565,7 +565,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Uyqu sozlamalari',
+                'Sleep Settings',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -618,14 +618,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   onPressed: () {
                     Navigator.pop(context);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Uyqu sozlamalari saqlandi!')),
+                      const SnackBar(content: Text('Sleep Settings saqlandi!')),
                     );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF00E0FF),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  child: const Text('Saqlash'),
+                  child: const Text('Save'),
                 ),
               ),
               const SizedBox(height: 10),
@@ -930,12 +930,12 @@ class _TripleMetricsRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // Sleep – 14 kun (smaller side circle)
+          // Sleep – 14 days (smaller side circle)
           MetricLockMini(
             daysCollected: daysOfData,
             requiredDays: MetricUnlockService.kSleepCoachDays,
             metricName: 'Sleep',
-            metricDescription: 'Shaxsiylashtirilgan uyqu tavsiyalari 14 kunlik ma\'lumot asosida hisoblanadi. Qurilmangizni kiyib turing.',
+            metricDescription: 'Personalized sleep recommendations are calculated from 14 days of data. Keep wearing your device.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
               label: 'SLEEP',
@@ -949,12 +949,12 @@ class _TripleMetricsRow extends StatelessWidget {
               onTap: onSleepTap,
             ),
           ),
-          // Recovery – 1 kun (CENTER hero circle – bigger)
+          // Recovery – 1 days (CENTER hero circle – bigger)
           MetricLockMini(
             daysCollected: daysOfData,
             requiredDays: MetricUnlockService.kRecoveryDays,
             metricName: 'Recovery',
-            metricDescription: 'Birinchi to\'liq uyqudan keyin Recovery ko\'rsatkichi ochiladi. HRV, RHR va uyqu asosida hisoblanadi.',
+            metricDescription: 'Recovery unlocks after your first complete sleep. Calculated from HRV, resting HR, and sleep quality.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
               label: 'RECOVERY',
@@ -969,12 +969,12 @@ class _TripleMetricsRow extends StatelessWidget {
               isHero: true,
             ),
           ),
-          // Strain – 0 kun (darhol, smaller side circle)
+          // Strain – 0 days (darhol, smaller side circle)
           MetricLockMini(
             daysCollected: daysOfData,
             requiredDays: MetricUnlockService.kStrainDays,
             metricName: 'Strain',
-            metricDescription: 'Kunlik kardiovaskular yuklanma. Qurilma kiyilgandan boshlab real vaqtda hisoblanadi.',
+            metricDescription: 'Daily cardiovascular load. Tracked in real-time from the moment you put on your device.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
               label: 'STRAIN',
@@ -1476,10 +1476,10 @@ class _MyDashboardSection extends StatelessWidget {
               if (!hasHRV) {
                 _showInfoDialog(
                   context,
-                  title: 'HRV ma\'lumotlari yetarli emas',
+                  title: 'Not enough HRV data',
                   message:
-                      'HRV ko\'rinishi uchun qurilma kamida 20–60 ta R–R interval (RR) ma\'lumotini yuborishi kerak.\n\n'
-                      'Qurilmani taqib, kamida bir necha daqiqa yurish/yugurish bilan davom eting – shundan so\'ng HRV va Recovery metrikalari to\'la ishlaydi.',
+                      'To display HRV, your device needs to send at least 20–60 R–R interval (RR) readings.\n\n'
+                      'Wear your device and walk or jog for a few minutes — then HRV and Recovery metrics will be fully active.',
                 );
                 return;
               }
@@ -1489,7 +1489,7 @@ class _MyDashboardSection extends StatelessWidget {
           _DashboardMetricTile(
             icon: Icons.monitor_heart,
             title: 'RESTING HEART RATE',
-            onTap: () => _openTrendView(context, 'RESTING HR', provider.userProfile.restingHR.toDouble()),
+            onTap: () => _openTrendView(context, 'RESTING HR', provider.userProfilee.restingHR.toDouble()),
           ),
           _DashboardMetricTile(
             icon: Icons.directions_walk,

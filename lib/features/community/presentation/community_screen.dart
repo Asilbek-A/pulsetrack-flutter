@@ -105,7 +105,7 @@ class _CommunityScreenState extends State<CommunityScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Bekor'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -154,7 +154,7 @@ class _CommunityScreenState extends State<CommunityScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Bekor'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -840,7 +840,7 @@ class _ChallengeCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${challenge['daysLeft']} kun qoldi • ${challenge['participants']} ishtirokchi',
+                      '${challenge['daysLeft']} days remaining • ${challenge['participants']} ishtirokchi',
                       style: const TextStyle(
                         fontSize: 12,
                         color: Colors.grey,

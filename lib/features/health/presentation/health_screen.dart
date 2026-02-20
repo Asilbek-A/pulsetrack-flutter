@@ -73,19 +73,19 @@ class HealthScreen extends StatelessWidget {
 
 // ============== CALIBRATION BANNER ==============
 /// WHOOP-style kalibrlash jarayoni banneri.
-/// Foydalanuvchi har bir metrika uchun qancha kun qolganini ko'radi.
+/// Foydalanuvchi har bir metrika uchun qancha days qolganini ko'radi.
 class _CalibrationBanner extends StatelessWidget {
   final int daysCollected;
   const _CalibrationBanner({required this.daysCollected});
 
   @override
   Widget build(BuildContext context) {
-    // Keyingi ochilish nima?
+    // Next ochilish nima?
     final milestones = [
       (days: MetricUnlockService.kSleepDays, label: 'Sleep & Recovery'),
       (days: MetricUnlockService.kSleepCoachDays, label: 'Sleep Coach'),
       (days: MetricUnlockService.kHealthMonitorDays, label: 'Health Monitor'),
-      (days: MetricUnlockService.kBiologicalAgeDays, label: 'Biologik Yosh'),
+      (days: MetricUnlockService.kBiologicalAgeDays, label: 'Biological Age'),
     ];
 
     final next = milestones.where((m) => daysCollected < m.days).firstOrNull;
@@ -141,7 +141,7 @@ class _CalibrationBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${next.label} ochilishiga $remaining kun qoldi',
+                  '${next.label} ochilishiga $remaining days remaining',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
@@ -481,7 +481,7 @@ class _MetricsGridSection extends StatelessWidget {
         width: cardWidth,
         child: _locked(
           requiredDays: MetricUnlockService.kRespiratoryRateDays,
-          metricName: 'Nafas Olish',
+          metricName: 'Respiratory Rate',
           metricIcon: '🌬️',
           card: _HealthMetricCard(
             icon: Icons.air_rounded,
@@ -524,7 +524,7 @@ class _MetricsGridSection extends StatelessWidget {
 
     // ── RHR (3+ kun) ─────────────────────────────────────────────────────────
     if (caps.hasHeartRate) {
-      final rhr = provider.userProfile.restingHR;
+      final rhr = provider.userProfilee.restingHR;
       final status = rhr >= 56 && rhr <= 61 ? 'within 56 - 61' : 'outside range';
       metricCards.add(SizedBox(
         width: cardWidth,
@@ -585,7 +585,7 @@ class _MetricsGridSection extends StatelessWidget {
         width: cardWidth,
         child: _locked(
           requiredDays: MetricUnlockService.kTemperatureDays,
-          metricName: 'Harorat',
+          metricName: 'Temperature',
           metricIcon: '🌡️',
           card: _HealthMetricCard(
             icon: Icons.thermostat_rounded,
@@ -761,7 +761,7 @@ class _DailyStatsSection extends StatelessWidget {
         iconColor: const Color(0xFF10B981),
         label: 'Steps',
         value: provider.todaySteps,
-        goal: provider.userProfile.stepsGoal,
+        goal: provider.userProfilee.stepsGoal,
         unit: 'steps',
       ));
       statWidgets.add(const SizedBox(height: 12));
@@ -800,7 +800,7 @@ class _DailyStatsSection extends StatelessWidget {
         iconColor: const Color(0xFFF59E0B),
         label: 'Calories',
         value: provider.todayCalories.toInt(),
-        goal: provider.userProfile.caloriesGoal.toInt(),
+        goal: provider.userProfilee.caloriesGoal.toInt(),
         unit: 'kcal',
       ));
       statWidgets.add(const SizedBox(height: 12));
@@ -813,7 +813,7 @@ class _DailyStatsSection extends StatelessWidget {
         iconColor: const Color(0xFF00E0FF),
         label: 'Active Minutes',
         value: provider.todayActiveMinutes,
-        goal: provider.userProfile.activeMinutesGoal,
+        goal: provider.userProfilee.activeMinutesGoal,
         unit: 'min',
       ));
     }
@@ -825,7 +825,7 @@ class _DailyStatsSection extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           child: const Center(
             child: Text(
-              'Qurilma ulanmagan',
+              'Device not connected',
               style: TextStyle(color: Colors.grey),
             ),
           ),

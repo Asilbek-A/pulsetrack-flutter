@@ -62,7 +62,7 @@ class _SetupScreenState extends State<SetupScreen> {
     }
   }
 
-  Future<void> _saveProfile() async {
+  Future<void> _saveProfilee() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -77,7 +77,7 @@ class _SetupScreenState extends State<SetupScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await _userService.updateProfile(
+      await _userService.updateProfilee(
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         gender: _selectedGender,
@@ -99,7 +99,7 @@ class _SetupScreenState extends State<SetupScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Xatolik: $e')),
+          SnackBar(content: Text('Errorlik: $e')),
         );
       }
     } finally {
@@ -318,7 +318,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _isLoading ? null : _saveProfile,
+                    onPressed: _isLoading ? null : _saveProfilee,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF00E0FF),
                       foregroundColor: Colors.white,

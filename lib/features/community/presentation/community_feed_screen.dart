@@ -39,7 +39,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             'userName': '${post['user']?['firstName'] ?? 'User'} ${post['user']?['lastName'] ?? ''}',
             'userAvatar': '👤',
             'timestamp': DateTime.parse(post['createdAt']),
-            'workoutType': post['workoutType'] ?? 'Mashq',
+            'workoutType': post['workoutType'] ?? 'Exercise',
             'distance': (post['distance'] ?? 0).toDouble(),
             'durationSeconds': post['durationSeconds'] ?? 0,
             'avgSpeed': (post['avgSpeed'] ?? 0).toDouble(),

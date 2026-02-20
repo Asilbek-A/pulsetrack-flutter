@@ -18,11 +18,11 @@ class BiologicalAge {
   int get ageDifference => biologicalAge - chronologicalAge;
   
   String get ageStatus {
-    if (ageDifference < -5) return 'Yoshroq';
+    if (ageDifference < -5) return 'Ageroq';
     if (ageDifference < 0) return 'Biroz yoshroq';
     if (ageDifference == 0) return 'Normal';
     if (ageDifference <= 5) return 'Biroz kattaroq';
-    return 'Kattaroq';
+    return 'Older';
   }
 
   Map<String, dynamic> toJson() => {

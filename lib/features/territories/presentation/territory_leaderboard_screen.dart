@@ -411,7 +411,7 @@ class _TerritoryLeaderboardScreenState extends State<TerritoryLeaderboardScreen>
               ),
               const SizedBox(height: 4),
               Text(
-                'Jami masofa',
+                'Total distance',
                 style: TextStyle(
                   fontSize: 10,
                   color: Colors.grey.shade600,

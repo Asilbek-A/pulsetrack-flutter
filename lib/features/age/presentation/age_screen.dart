@@ -89,7 +89,7 @@ class _AgeScreenState extends State<AgeScreen>
                   CircularProgressIndicator(color: Color(0xFF00D47E)),
                   SizedBox(height: 20),
                   Text(
-                    'Biologik yosh hisoblanmoqda...',
+                    'Biological Age hisoblanmoqda...',
                     style: TextStyle(color: Colors.grey, fontSize: 14),
                   ),
                 ],
@@ -115,30 +115,30 @@ class _AgeScreenState extends State<AgeScreen>
     final required = HealthDataProvider.minDaysForAge;
     final progress = days / required;
 
-    // Har bir bosqich uchun nima kerak
+    // Steps to unlock Biological Age
     final steps = [
       _AgeUnlockStep(
         icon: Icons.watch_outlined,
-        title: 'Qurilmani ulang',
-        subtitle: 'Smartwatch yoki sensor bilan ulanib, HR ma\'lumotlari yig\'iling',
+        title: 'Connect your device',
+        subtitle: 'Connect a smartwatch or sensor to start collecting HR data',
         done: provider.isConnected,
       ),
       _AgeUnlockStep(
         icon: Icons.bedtime_outlined,
-        title: '1–7 kun: Dastlabki ma\'lumotlar',
-        subtitle: 'HR, HRV va uyqu ma\'lumotlari yig\'ila boshlaydi',
+        title: 'Days 1–7: Initial data',
+        subtitle: 'HR, HRV and sleep data starts collecting',
         done: days >= 7,
       ),
       _AgeUnlockStep(
         icon: Icons.trending_up_outlined,
-        title: '8–21 kun: Bazaviy chiziq',
-        subtitle: 'Shaxsiy HRV bazaviy qiymat aniqlanadi',
+        title: 'Days 8–21: Building baseline',
+        subtitle: 'Your personal HRV baseline is established',
         done: days >= 21,
       ),
       _AgeUnlockStep(
         icon: Icons.check_circle_outline,
-        title: '33-kun: Biologik yosh ochiladi!',
-        subtitle: 'WHOOP singari, 33 kunlik ma\'lumotlar asosida aniq hisob',
+        title: 'Day 33: Biological Age unlocks!',
+        subtitle: 'Like WHOOP — precise calculation from 33 days of data',
         done: days >= 33,
       ),
     ];
@@ -289,7 +289,7 @@ class _AgeScreenState extends State<AgeScreen>
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Qurilmani doimo kiyib yuring — HR, HRV va uyqu ma\'lumotlari avtomatik yig\'iladi.',
+                      'Keep wearing your device — HR, HRV and sleep data will be collected automatically.',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.shade400,
@@ -386,7 +386,7 @@ class _HeroAgeSection extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   diff == 0
-                      ? 'Yoshingizga mos'
+                      ? 'Ageingizga mos'
                       : '${diff.abs()} yosh ${isYounger ? "yoshroq" : "kattaroq"}',
                   style: TextStyle(
                     color: color,
@@ -731,13 +731,13 @@ class _FactorsSection extends StatelessWidget {
   const _FactorsSection({required this.age});
 
   static const _factorMeta = <String, Map<String, dynamic>>{
-    'HRV':              {'label': 'HRV — Yurak variabelligi (33-kun avg)', 'icon': Icons.favorite_border},
-    'RestingHR':        {'label': 'Dam olish yurak urishi (33-kun avg)', 'icon': Icons.monitor_heart_outlined},
+    'HRV':              {'label': 'HRV — Heart Rate Variability (33-day avg)', 'icon': Icons.favorite_border},
+    'RestingHR':        {'label': 'Resting Heart Rate (33-day avg)', 'icon': Icons.monitor_heart_outlined},
     'Recovery':         {'label': 'Tiklanish skori (33-kun avg)', 'icon': Icons.battery_charging_full},
-    'SleepDuration':    {'label': 'Uyqu davomiyligi (33-kun avg)', 'icon': Icons.bedtime_outlined},
-    'SleepQuality':     {'label': 'Uyqu sifati / efficiency (33-kun)', 'icon': Icons.nights_stay_outlined},
-    'RestorativeSleep': {'label': 'Deep + REM uyqu (33-kun avg)', 'icon': Icons.self_improvement},
-    'DailySteps':       {'label': 'Kunlik qadam (33-kun avg)', 'icon': Icons.directions_walk},
+    'SleepDuration':    {'label': 'Sleep Duration (33-day avg)', 'icon': Icons.bedtime_outlined},
+    'SleepQuality':     {'label': 'Sleep Quality / efficiency (33-kun)', 'icon': Icons.nights_stay_outlined},
+    'RestorativeSleep': {'label': 'Deep + REM Sleep (33-kun avg)', 'icon': Icons.self_improvement},
+    'DailySteps':       {'label': 'Daily Steps (33-day avg)', 'icon': Icons.directions_walk},
     'ActiveMinutes':    {'label': 'Faol daqiqalar (33-kun avg)', 'icon': Icons.directions_run},
     'CardioZone1_3':    {'label': 'Kardio zona 1-3 (33-kun avg)', 'icon': Icons.speed},
     'IntenseZone4_5':   {'label': 'Intensiv zona 4-5 (33-kun avg)', 'icon': Icons.local_fire_department},
@@ -746,7 +746,7 @@ class _FactorsSection extends StatelessWidget {
     'VO2Max':           {'label': 'VO₂ Max — Aerob quvvat', 'icon': Icons.air},
     'LeanMass':         {'label': 'Yog\'siz tana massasi %', 'icon': Icons.person_outline},
     'SpO2':             {'label': 'Qon kislorodi SpO₂ (33-kun avg)', 'icon': Icons.water_drop_outlined},
-    'RespiratoryRate':  {'label': 'Nafas tezligi (33-kun avg)', 'icon': Icons.wind_power},
+    'RespiratoryRate':  {'label': 'Respiratory Rate (33-day avg)', 'icon': Icons.wind_power},
     'Stress':           {'label': 'Stress darajasi (33-kun avg)', 'icon': Icons.psychology_outlined},
   };
 
@@ -1004,33 +1004,33 @@ class _WhatThisMeansSection extends StatelessWidget {
     Color color;
 
     if (diff <= -3) {
-      title = 'Ajoyib natija! 🏆';
+      title = 'Excellent result! 🏆';
       description =
-          'Siz haqiqiy yoshingizdan ancha yoshroq ko\'rinasiz. Sog\'lom turmush tarzi, yaxshi uyqu va faol hayot bunga sabab.';
+          'Your biological age is significantly younger than your chronological age. A healthy lifestyle, great sleep, and an active routine are the key factors.';
       icon = Icons.emoji_events_outlined;
       color = const Color(0xFF00D47E);
     } else if (diff < 0) {
-      title = 'Yaxshi natija';
+      title = 'Good result';
       description =
-          'Biologik yoshingiz haqiqiy yoshingizdan biroz past. Davom eting — kichik yaxshilanishlar katta farq qiladi.';
+          'Your biological age is slightly below your chronological age. Keep going — small improvements make a big difference.';
       icon = Icons.thumb_up_outlined;
       color = const Color(0xFF00D47E);
     } else if (diff == 0) {
-      title = 'Yoshingizga mos';
+      title = 'On track';
       description =
-          'Sog\'ligingiz yoshingizga mos keladi. Muntazam harakat va yaxshi uyqu orzuingizga erishishga yordam beradi.';
+          'Your health matches your age. Regular exercise and quality sleep will help you get ahead.';
       icon = Icons.balance_outlined;
       color = Colors.amber;
     } else if (diff <= 3) {
-      title = 'Yaxshilash mumkin';
+      title = 'Room to improve';
       description =
-          'Biologik yoshingiz biroz yuqori. Uyqu sifati, HRV va faollikni yaxshilash orqali buni o\'zgartirishingiz mumkin.';
+          'Your biological age is slightly above average. Improving sleep quality, HRV, and daily activity can turn this around.';
       icon = Icons.trending_up_outlined;
       color = const Color(0xFFFF9800);
     } else {
-      title = 'E\'tibor kerak';
+      title = 'Action needed';
       description =
-          'Biologik yoshingiz haqiqiy yoshingizdan ancha yuqori. Uyqu, harakat va dam olishga ko\'proq e\'tibor bering.';
+          'Your biological age is significantly above your chronological age. Focus more on sleep quality, regular exercise, and recovery.';
       icon = Icons.warning_amber_outlined;
       color = const Color(0xFFFF4B5C);
     }

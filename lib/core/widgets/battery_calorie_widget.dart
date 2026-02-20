@@ -117,7 +117,7 @@ class BatteryCalorieWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Maqsadga: ${remaining.toStringAsFixed(0)} kcal qoldi',
+                'Goalga: ${remaining.toStringAsFixed(0)} kcal qoldi',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey.shade400,

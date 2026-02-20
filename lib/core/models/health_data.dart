@@ -746,7 +746,7 @@ class HealthSnapshot {
 }
 
 // ============== USER PROFILE ==============
-class UserHealthProfile {
+class UserHealthProfilee {
   final int age;
   final double heightCm;
   final double weightKg;
@@ -759,7 +759,7 @@ class UserHealthProfile {
   final double caloriesGoal;
   final int activeMinutesGoal;
 
-  UserHealthProfile({
+  UserHealthProfilee({
     required this.age,
     required this.heightCm,
     required this.weightKg,
@@ -799,7 +799,7 @@ class UserHealthProfile {
     'activeMinutesGoal': activeMinutesGoal,
   };
 
-  factory UserHealthProfile.fromJson(Map<String, dynamic> json) => UserHealthProfile(
+  factory UserHealthProfilee.fromJson(Map<String, dynamic> json) => UserHealthProfilee(
     age: json['age'],
     heightCm: json['heightCm'],
     weightKg: json['weightKg'],
@@ -813,7 +813,7 @@ class UserHealthProfile {
     activeMinutesGoal: json['activeMinutesGoal'] ?? 30,
   );
 
-  static UserHealthProfile defaultProfile() => UserHealthProfile(
+  static UserHealthProfilee defaultProfilee() => UserHealthProfilee(
     age: 30,
     heightCm: 175,
     weightKg: 70,

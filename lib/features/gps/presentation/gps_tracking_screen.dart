@@ -275,7 +275,7 @@ class _GpsTrackingScreenState extends State<GpsTrackingScreen> {
                                   avgHR: healthData.currentHR,
                                   calories: 0, // TODO: Calculate from HR
                                   strain: 0, // TODO: Calculate
-                                  workoutType: 'Yugurish',
+                                  workoutType: 'Running',
                                 ),
                               ),
                             );

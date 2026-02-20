@@ -168,7 +168,7 @@ class _CalorieGoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cardColor = Theme.of(context).cardColor;
     final provider = Provider.of<HealthDataProvider>(context);
-    final bmr = provider.userProfile.bmr;
+    final bmr = provider.userProfilee.bmr;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -229,7 +229,7 @@ class _CalorieGoalCard extends StatelessWidget {
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Kaloriya maqsadi'),
+        title: const Text('Calories maqsadi'),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
@@ -241,7 +241,7 @@ class _CalorieGoalCard extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Bekor'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -260,7 +260,7 @@ class _CalorieGoalCard extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF00E0FF),
             ),
-            child: const Text('Saqlash'),
+            child: const Text('Save'),
           ),
         ],
       ),

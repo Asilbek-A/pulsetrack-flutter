@@ -300,7 +300,7 @@ class BleHealthService {
     print('Found ${services.length} services');
     
     // Get base capabilities from device name
-    _capabilities = KnownDeviceProfiles.getProfile(device.platformName);
+    _capabilities = KnownDeviceProfilees.getProfilee(device.platformName);
     
     // Detect additional capabilities from discovered services
     bool foundHR = false;
@@ -489,7 +489,7 @@ class BleHealthService {
     }
   }
 
-  /// Parse heart rate data according to BLE Heart Rate Profile spec
+  /// Parse heart rate data according to BLE Heart Rate Profilee spec
   void _parseHeartRateData(Uint8List data) {
     if (data.isEmpty) return;
 

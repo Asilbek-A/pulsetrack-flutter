@@ -191,8 +191,8 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               // Permission items
               _PermissionItem(
                 icon: Icons.location_on,
-                title: 'Joylashuv (GPS)',
-                description: 'Yugurish va yurish masofasini o\'lchash uchun',
+                title: 'Location (GPS)',
+                description: 'To measure running and walking distance',
                 status: _permissionStatuses['location']!,
                 color: Colors.green,
               ),
@@ -211,7 +211,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               
               _PermissionItem(
                 icon: Icons.notifications,
-                title: 'Bildirishnomalar',
+                title: 'Notifications',
                 description: 'Muhim xabarlar uchun',
                 status: _permissionStatuses['notification']!,
                 color: Colors.orange,

@@ -189,7 +189,7 @@ class _MyTerritoriesScreenState extends State<MyTerritoriesScreen> {
               Expanded(
                 child: _StatBox(
                   icon: Icons.straighten,
-                  label: 'Jami masofa',
+                  label: 'Total distance',
                   value: '${totalDistance.toStringAsFixed(1)} km',
                   color: Colors.orange,
                 ),
