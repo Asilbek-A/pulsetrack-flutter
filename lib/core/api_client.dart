@@ -17,15 +17,15 @@ class ApiClient {
       // Fallback to development defaults
       try {
         if (Platform.isAndroid || Platform.isIOS) {
-          // For mobile development: use local network IP
-          // Change this to your computer's IP or use --dart-define for production
-          baseUrl = 'http://172.20.10.2:4000';
+          // Production server URL
+          baseUrl = 'http://155.212.219.232/api';
         } else {
-          baseUrl = 'http://localhost:4000';
+          // Web: use same server with /api prefix
+          baseUrl = 'http://155.212.219.232/api';
         }
       } catch (e) {
         // Web/Desktop fallback
-        baseUrl = 'http://localhost:4000';
+        baseUrl = 'http://155.212.219.232/api';
       }
     }
 
