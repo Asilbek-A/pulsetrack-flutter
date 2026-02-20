@@ -184,7 +184,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                     Expanded(
                       child: _StatCard(
                         icon: Icons.local_fire_department,
-                        label: 'Today's strain',
+                        label: "Today's strain",
                         value: healthData.strainScore.toStringAsFixed(1),
                         color: Colors.orange,
                       ),
@@ -193,7 +193,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                     Expanded(
                       child: _StatCard(
                         icon: Icons.show_chart,
-                        label: 'Today's steps',
+                        label: "Today's steps",
                         value: healthData.todaySteps.toString(),
                         color: Colors.blue,
                       ),
