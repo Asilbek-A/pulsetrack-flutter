@@ -229,14 +229,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Missing data / info card – only show when disconnected
                         if (!isConnected) ...[
                           _InfoMessageCard(
-                            title: 'Missing Data',
+                          title: 'Missing Data',
                             message: provider.daysOfData == 0
                                 ? 'Connect your device to start collecting data and unlock personalized insights!'
                                 : provider.daysOfData < 3
                                     ? 'Keep wearing your device – ${3 - provider.daysOfData} more day${3 - provider.daysOfData == 1 ? '' : 's'} until Recovery & Strain unlock.'
                                     : 'Device disconnected. Reconnect so you don\'t miss out on your full week of personalized insights!',
-                          ),
-                          const SizedBox(height: 20),
+                        ),
+                        const SizedBox(height: 20),
                         ],
 
                         // Health Monitor and Stress Monitor Cards
@@ -400,7 +400,7 @@ class _HomeScreenState extends State<HomeScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF10141A),
-        title: const Text(
+          title: const Text(
             'No Strain data yet',
             style: TextStyle(color: Colors.white),
           ),
@@ -412,7 +412,7 @@ class _HomeScreenState extends State<HomeScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Tushunarli'),
+              child: const Text('Got it'),
             ),
           ],
         ),
@@ -427,12 +427,13 @@ class _HomeScreenState extends State<HomeScreen> {
       labels = recent.map((d) => '${d.date.day}').toList();
       strainValues = recent.map((d) => d.strainScore).toList();
     } else {
+      // No history — show empty chart with day labels
       final now = DateTime.now();
       labels = List.generate(7, (i) {
         final date = now.subtract(Duration(days: 6 - i));
         return '${date.day}';
       });
-      strainValues = List<double>.filled(7, provider.strainScore);
+      strainValues = List<double>.filled(7, 0.0); // All zeros — no fake data
     }
 
     Navigator.push(
@@ -465,16 +466,16 @@ class _HomeScreenState extends State<HomeScreen> {
     Color stressColor;
     if (rawScore <= 25) {
       stressText = 'Stress darajangiz juda past (Relaxed)';
-      stressColor = const Color(0xFF10B981);
+        stressColor = const Color(0xFF10B981);
     } else if (rawScore <= 50) {
       stressText = 'Stress darajangiz normal';
-      stressColor = const Color(0xFF10B981);
+        stressColor = const Color(0xFF10B981);
     } else if (rawScore <= 75) {
       stressText = 'Stress darajangiz o\'rtacha (Elevated)';
-      stressColor = const Color(0xFFF59E0B);
-    } else {
+        stressColor = const Color(0xFFF59E0B);
+      } else {
       stressText = 'Stress darajangiz yuqori (High)';
-      stressColor = const Color(0xFFEF4444);
+        stressColor = const Color(0xFFEF4444);
     }
 
     showDialog(
@@ -529,8 +530,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 8),
             Text(
               provider.isConnected
-                  ? 'HRV: ${provider.currentHRV != null ? provider.currentHRV!.clamp(0.0, 100.0).toStringAsFixed(1) : "--"} ms asosida hisoblangan'
-                  : 'Aniq natija uchun qurilmani ulang',
+                  ? 'Calculated from HRV: ${provider.currentHRV != null ? provider.currentHRV!.clamp(0.0, 100.0).toStringAsFixed(1) : "--"} ms'
+                  : 'Connect your device for accurate results',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey),
             ),
@@ -680,15 +681,15 @@ class _LiveHRBanner extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Text(
-                    'LIVE',
-                    style: TextStyle(
+              const Text(
+                'LIVE',
+                style: TextStyle(
                       fontSize: 9,
-                      letterSpacing: 2,
+                  letterSpacing: 2,
                       color: Color(0xFF00D47E),
                       fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                ),
+              ),
                 ],
               ),
               const SizedBox(height: 2),
@@ -728,26 +729,26 @@ class _LiveHRBanner extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
-                children: [
-                  const Text(
+              children: [
+                const Text(
                     'HRV',
-                    style: TextStyle(
+                  style: TextStyle(
                       fontSize: 9,
                       letterSpacing: 1.5,
                       color: Color(0xFF666666),
                       fontWeight: FontWeight.w600,
-                    ),
                   ),
+                ),
                   const SizedBox(height: 2),
-                  Text(
-                    hrv!.toStringAsFixed(0),
-                    style: const TextStyle(
+                Text(
+                  hrv!.toStringAsFixed(0),
+                  style: const TextStyle(
                       fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
-                ],
+                ),
+              ],
               ),
             ),
           ],
@@ -810,7 +811,7 @@ class _TodayHeader extends StatelessWidget {
                   child: const CircleAvatar(
                     radius: 16,
                     backgroundColor: Color(0xFF1A1A1A),
-                    child: Text(
+                child: Text(
                       'A',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
@@ -929,7 +930,7 @@ class _TripleMetricsRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
+      children: [
           // Sleep – 14 days (smaller side circle)
           MetricLockMini(
             daysCollected: daysOfData,
@@ -938,16 +939,16 @@ class _TripleMetricsRow extends StatelessWidget {
             metricDescription: 'Personalized sleep recommendations are calculated from 14 days of data. Keep wearing your device.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
-              label: 'SLEEP',
+          label: 'SLEEP',
               valueText: daysOfData >= MetricUnlockService.kSleepCoachDays
                   ? '$sleepScore%'
                   : '--',
               progress: daysOfData >= MetricUnlockService.kSleepCoachDays
                   ? sleepScore / 100
                   : 0,
-              color: const Color(0xFF6366F1),
-              onTap: onSleepTap,
-            ),
+          color: const Color(0xFF6366F1),
+          onTap: onSleepTap,
+        ),
           ),
           // Recovery – 1 days (CENTER hero circle – bigger)
           MetricLockMini(
@@ -957,15 +958,15 @@ class _TripleMetricsRow extends StatelessWidget {
             metricDescription: 'Recovery unlocks after your first complete sleep. Calculated from HRV, resting HR, and sleep quality.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
-              label: 'RECOVERY',
+          label: 'RECOVERY',
               valueText: daysOfData >= MetricUnlockService.kRecoveryDays
                   ? '$recoveryScore%'
                   : '--',
               progress: daysOfData >= MetricUnlockService.kRecoveryDays
                   ? recoveryScore / 100
                   : 0,
-              color: _getRecoveryColor(recoveryScore),
-              onTap: onRecoveryTap,
+          color: _getRecoveryColor(recoveryScore),
+          onTap: onRecoveryTap,
               isHero: true,
             ),
           ),
@@ -977,18 +978,18 @@ class _TripleMetricsRow extends StatelessWidget {
             metricDescription: 'Daily cardiovascular load. Tracked in real-time from the moment you put on your device.',
             borderRadius: BorderRadius.circular(60),
             child: _MetricCircle(
-              label: 'STRAIN',
+          label: 'STRAIN',
               valueText: daysOfData >= MetricUnlockService.kStrainDays
                   ? strainScore.toStringAsFixed(1)
                   : '--',
               progress: daysOfData >= MetricUnlockService.kStrainDays
                   ? strainScore / 21
                   : 0,
-              color: const Color(0xFF00E0FF),
-              onTap: onStrainTap,
+          color: const Color(0xFF00E0FF),
+          onTap: onStrainTap,
             ),
-          ),
-        ],
+        ),
+      ],
       ),
     );
   }
@@ -1047,11 +1048,11 @@ class _MetricCircle extends StatelessWidget {
               child: SizedBox(
                 width: size,
                 height: size,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
                     // Background track
-                    CircularProgressIndicator(
+                CircularProgressIndicator(
                       value: 1.0,
                       strokeWidth: strokeW,
                       valueColor: const AlwaysStoppedAnimation<Color>(
@@ -1063,28 +1064,28 @@ class _MetricCircle extends StatelessWidget {
                       value: progress.clamp(0.0, 1.0),
                       strokeWidth: strokeW,
                       backgroundColor: Colors.transparent,
-                      valueColor: AlwaysStoppedAnimation<Color>(color),
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
                       strokeCap: StrokeCap.round,
-                    ),
-                    Center(
-                      child: Text(
-                        valueText,
+                ),
+                Center(
+                  child: Text(
+                    valueText,
                         style: TextStyle(
                           fontSize: fontSize,
-                          fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w600,
                           color: Colors.white,
                           letterSpacing: -0.5,
-                        ),
-                      ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
+            ),
+          ),
             ),
           ),
           SizedBox(height: isHero ? 10 : 8),
-          Text(
-            label,
+              Text(
+                label,
             style: TextStyle(
               fontSize: labelSize,
               fontWeight: FontWeight.w600,
@@ -1201,9 +1202,9 @@ class _SimpleCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    description,
-                    style: const TextStyle(
-                      fontSize: 12,
+                  description,
+                  style: const TextStyle(
+                    fontSize: 12,
                       color: Color(0xFF888888),
                     ),
                   ),
@@ -1551,14 +1552,14 @@ class _MyDashboardSection extends StatelessWidget {
         return 0.0;
       }).toList();
     } else {
-      // Fallback demo data if no history yet
+      // No history — show empty chart with day labels (no fake data)
     final now = DateTime.now();
       labels = List.generate(7, (i) {
       final date = now.subtract(Duration(days: 6 - i));
       final dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       return dayNames[date.weekday - 1];
     });
-      values = List.generate(7, (i) => value);
+      values = List<double>.filled(7, 0.0); // All zeros — no demo data
     }
     
     Navigator.push(
@@ -1796,21 +1797,21 @@ class _HomeStressMonitorCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
           color: const Color(0xFF10141A),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: const [
                 Text(
                   'STRESS MONITOR',
-                  style: TextStyle(
+                style: TextStyle(
                     fontSize: 10,
                     letterSpacing: 2,
                     color: Color(0xFF666666),
@@ -1824,7 +1825,7 @@ class _HomeStressMonitorCard extends StatelessWidget {
             Text(
               lastUpdatedText,
               style: const TextStyle(fontSize: 11, color: Color(0xFF444444)),
-            ),
+                ),
             const SizedBox(height: 14),
             if (!hasData)
               Container(
@@ -1832,13 +1833,13 @@ class _HomeStressMonitorCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
                   color: const Color(0xFF1A1A1A),
-                ),
+              ),
                 child: const Center(
                   child: Text(
-                    'NO DATA',
-                    style: TextStyle(
+                      'NO DATA',
+                      style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w500,
                       color: Color(0xFF444444),
                       letterSpacing: 1,
                     ),
@@ -1869,10 +1870,10 @@ class _HomeStressMonitorCard extends StatelessWidget {
                         color: _stressColor,
                         letterSpacing: 1.5,
                       ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(3),
@@ -1940,33 +1941,33 @@ class _StrainRecoveryCard extends StatelessWidget {
     return GestureDetector(
       onTap: onOpenDetails,
       child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
           color: const Color(0xFF10141A),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF1A1A1A), width: 0.5),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: const [
                 Text(
-                  'STRAIN & RECOVERY',
-                  style: TextStyle(
+                'STRAIN & RECOVERY',
+                      style: TextStyle(
                     fontSize: 10,
                     letterSpacing: 2,
                     color: Color(0xFF666666),
                     fontWeight: FontWeight.w600,
-                  ),
                 ),
+              ),
                 Icon(Icons.open_in_full_rounded, size: 14, color: Color(0xFF444444)),
-              ],
-            ),
+            ],
+          ),
             const SizedBox(height: 14),
-            Row(
-              children: [
+          Row(
+            children: [
                 MetricLockMini(
                   daysCollected: daysOfData,
                   requiredDays: MetricUnlockService.kStrainDays,
@@ -1979,25 +1980,25 @@ class _StrainRecoveryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                           daysOfData >= MetricUnlockService.kStrainDays
                               ? strainScore.toStringAsFixed(1)
                               : '--',
-                          style: const TextStyle(
+                    style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w300,
-                            color: Color(0xFF00E0FF),
-                          ),
-                        ),
+                      color: Color(0xFF00E0FF),
+                    ),
+                  ),
                         const SizedBox(height: 2),
-                        const Text(
+                  const Text(
                           'STRAIN',
                           style: TextStyle(fontSize: 9, color: Color(0xFF666666), letterSpacing: 1),
-                        ),
-                      ],
-                    ),
+              ),
+            ],
+          ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -2013,43 +2014,43 @@ class _StrainRecoveryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                           daysOfData >= MetricUnlockService.kRecoveryDays
                               ? '${recoveryScore.clamp(0, 100)}%'
                               : '--',
-                          style: const TextStyle(
+                    style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w300,
-                            color: Color(0xFF00D47E),
-                          ),
-                        ),
+                      color: Color(0xFF00D47E),
+                    ),
+          ),
                         const SizedBox(height: 2),
-                        const Text(
+                  const Text(
                           'RECOVERY',
                           style: TextStyle(fontSize: 9, color: Color(0xFF666666), letterSpacing: 1),
-                        ),
-                      ],
+                  ),
+                ],
                     ),
                   ),
-                ),
-              ],
-            ),
+              ),
+            ],
+          ),
             const SizedBox(height: 14),
             // Mini chart hint
-            SizedBox(
+          SizedBox(
               height: 40,
-              child: CustomPaint(
+                    child: CustomPaint(
                 size: const Size(double.infinity, 40),
-                painter: _MiniStrainRecoveryPainter(
-                  strain: strainScore,
-                  recovery: recoveryScore.toDouble(),
-                ),
-              ),
-            ),
-          ],
-        ),
+                      painter: _MiniStrainRecoveryPainter(
+                        strain: strainScore,
+                        recovery: recoveryScore.toDouble(),
+                    ),
+                  ),
+          ),
+        ],
+      ),
       ),
     );
   }
@@ -2101,5 +2102,5 @@ class _MiniStrainRecoveryPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}
+  }
 

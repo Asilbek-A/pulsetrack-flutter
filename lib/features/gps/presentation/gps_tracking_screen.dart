@@ -83,7 +83,7 @@ class _GpsTrackingScreenState extends State<GpsTrackingScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'Sizning rangingiz',
+                                'Your Color',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: Colors.grey,
@@ -234,7 +234,7 @@ class _GpsTrackingScreenState extends State<GpsTrackingScreen> {
                           if (!success && mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('GPS permission kerak! Settings\'ga boring.'),
+                                content: Text('GPS permission required! Please go to Settings.'),
                                 backgroundColor: Colors.red,
                               ),
                             );

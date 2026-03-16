@@ -337,9 +337,9 @@ class _RecoveryDetailScreenState extends State<RecoveryDetailScreen> {
 
   String _getRecoveryAdvice(int score) {
     if (score >= 70) {
-      return 'Tanangiz yaxshi tiklangan. Today kuchli mashq qilishingiz mumkin!';
+      return 'Your body has recovered well. You can train hard today!';
     } else if (score >= 40) {
-      return 'O\'rtacha tiklanish. Today engil mashq bilan cheklanishni tavsiya qilamiz.';
+      return 'Moderate recovery. We recommend limiting to light exercise today.';
     }
     return 'Tanangiz hali to\'liq tiklanmagan. Today dam oling.';
   }
@@ -1071,9 +1071,9 @@ class _RecoveryPerformanceDetail extends StatelessWidget {
 
   String _getRecoveryAdvice(int score) {
     if (score >= 70) {
-      return 'Tanangiz yaxshi tiklangan. Today kuchli mashq qilishingiz mumkin!';
+      return 'Your body has recovered well. You can train hard today!';
     } else if (score >= 40) {
-      return 'O\'rtacha tiklanish. Today engil mashq bilan cheklanishni tavsiya qilamiz.';
+      return 'Moderate recovery. We recommend limiting to light exercise today.';
     }
     return 'Tanangiz hali to\'liq tiklanmagan. Today dam oling.';
   }
@@ -1112,7 +1112,7 @@ class _DetailRow extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-/// Recovery ekrani uchun kalibrlash banneri
+/// Recovery screen calibration banner
 // ─────────────────────────────────────────────────────────────────────────────
 class _RecoveryCalibrationBanner extends StatelessWidget {
   final int daysCollected;
@@ -1166,7 +1166,7 @@ class _RecoveryCalibrationBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Recovery $remaining days keyin ochiladi',
+                  'Recovery unlocks in $remaining days',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
@@ -1175,7 +1175,7 @@ class _RecoveryCalibrationBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '3 kunlik HRV baseline kerak',
+                  '3 days of HRV baseline needed',
                   style: TextStyle(
                     color: Colors.grey.shade500,
                     fontSize: 11,

@@ -49,13 +49,23 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } on DioException catch (e) {
+      String errorMsg = 'Login failed';
+      if (e.response != null) {
+        errorMsg = e.response?.data['message']?.toString() ?? 
+            'Login failed: ${e.response?.statusCode}';
+      } else if (e.type == DioExceptionType.connectionTimeout) {
+        errorMsg = 'Connection timeout. Please check your internet connection.';
+      } else if (e.type == DioExceptionType.connectionError) {
+        errorMsg = 'Cannot connect to server. Please check your internet connection.';
+      } else {
+        errorMsg = 'Network error: ${e.message}';
+      }
       setState(() {
-        _error = e.response?.data['message']?.toString() ??
-            'Kirishda xatolik yuz berdi';
+        _error = errorMsg;
       });
     } catch (e) {
       setState(() {
-        _error = 'Kutilmagan xatolik: $e';
+        _error = 'Unexpected error: $e';
       });
     } finally {
       if (mounted) {
@@ -117,7 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         TextButton(
           onPressed: _loading ? null : widget.onToggle,
-          child: const Text('Yangi akkaunt kerakmi? Ro\'yxatdan o\'ting'),
+          child: const Text('Need an account? Sign up'),
         ),
       ],
     );

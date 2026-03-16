@@ -138,14 +138,8 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
   
   List<FlSpot> _generateHourlyHRTrend(List<dynamic> hrHistory) {
     if (hrHistory.isEmpty) {
-      // Default pattern if no data
-      return [
-        const FlSpot(0, 55),
-        const FlSpot(6, 58),
-        const FlSpot(12, 72),
-        const FlSpot(18, 68),
-        const FlSpot(24, 54),
-      ];
+      // No data — return empty (chart will show "No data")
+      return [];
     }
     
     // Group by hour and average
@@ -169,7 +163,7 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
       }
     }
     
-    return spots.isEmpty ? [const FlSpot(0, 60)] : spots;
+    return spots; // Return empty list if no data — chart handles it
   }
   
   Widget _buildContent(
@@ -353,6 +347,14 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
                     style: TextStyle(fontSize: 11, color: Colors.grey, letterSpacing: 1.2),
                   ),
                   const SizedBox(height: 16),
+                  if (hrTrend.isEmpty)
+                    SizedBox(
+                      height: 160,
+                      child: Center(
+                        child: Text('No heart rate data yet', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                      ),
+                    )
+                  else
                   SizedBox(
                     height: 160,
                     child: LineChart(
@@ -473,10 +475,10 @@ class _StrainDetailScreenState extends State<StrainDetailScreen> {
 
   String _getStrainAdvice(double currentStrain, double targetStrain) {
     if (currentStrain >= targetStrain) {
-      return 'Kunlik maqsadga yetdingiz! Today yaxshi mashq bo\'ldi.';
+      return 'You reached your daily goal! Great workout today.';
     }
     final remaining = targetStrain - currentStrain;
-    return 'Goalga yetish uchun yana ${remaining.toStringAsFixed(1)} strain kerak.';
+    return 'You need ${remaining.toStringAsFixed(1)} more strain to reach your goal.';
   }
 
   Widget _buildInfoBox(double currentStrain, double targetStrain) {
@@ -1175,10 +1177,10 @@ class _StrainPerformanceDetail extends StatelessWidget {
 
   String _getStrainAdvice(double currentStrain, double targetStrain) {
     if (currentStrain >= targetStrain) {
-      return 'Kunlik maqsadga yetdingiz! Today yaxshi mashq bo\'ldi.';
+      return 'You reached your daily goal! Great workout today.';
     }
     final remaining = targetStrain - currentStrain;
-    return 'Goalga yetish uchun yana ${remaining.toStringAsFixed(1)} strain kerak.';
+    return 'You need ${remaining.toStringAsFixed(1)} more strain to reach your goal.';
   }
 }
 

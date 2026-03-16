@@ -275,17 +275,17 @@ class _QuickAddButtons extends StatelessWidget {
           children: [
             _QuickAddButton(
               icon: JournalEntryType.coffee.icon,
-              label: 'Kofe',
+              label: 'Coffee',
               onTap: () => onAdd(JournalEntryType.coffee),
             ),
             _QuickAddButton(
               icon: JournalEntryType.supplement.icon,
-              label: 'Qo\'shimcha',
+              label: 'Supplement',
               onTap: () => onAdd(JournalEntryType.supplement),
             ),
             _QuickAddButton(
               icon: JournalEntryType.medication.icon,
-              label: 'Dori',
+              label: 'Medication',
               onTap: () => onAdd(JournalEntryType.medication),
             ),
             _QuickAddButton(

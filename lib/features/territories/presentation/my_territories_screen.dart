@@ -94,7 +94,7 @@ class _MyTerritoriesScreenState extends State<MyTerritoriesScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'Hali territoriyangiz yo\'q',
+              'No territories yet',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -104,7 +104,7 @@ class _MyTerritoriesScreenState extends State<MyTerritoriesScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Yuguring va o\'z territoriyangizni yarating!',
+              'Run and create your own territory!',
               style: TextStyle(
                 fontSize: 14,
                 color: Colors.grey.shade700,
@@ -124,7 +124,7 @@ class _MyTerritoriesScreenState extends State<MyTerritoriesScreen> {
                 ),
               ),
               icon: const Icon(Icons.directions_run),
-              label: const Text('YUGURISH BOSHLASH'),
+              label: const Text('START RUNNING'),
             ),
           ],
         ),
@@ -165,7 +165,7 @@ class _MyTerritoriesScreenState extends State<MyTerritoriesScreen> {
               ),
               const SizedBox(width: 12),
               const Text(
-                'SIZNING STATISTIKANGIZ',
+                'YOUR STATISTICS',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -211,7 +211,7 @@ class _MyTerritoriesScreenState extends State<MyTerritoriesScreen> {
               Expanded(
                 child: _StatBox(
                   icon: Icons.terrain,
-                  label: 'Hudud',
+                  label: 'Territory',
                   value: '${(totalCells * 0.01).toStringAsFixed(2)} km²',
                   color: Colors.green,
                 ),

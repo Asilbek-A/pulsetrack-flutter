@@ -18,7 +18,7 @@ class _SetupScreenState extends State<SetupScreen> {
   final _weightController = TextEditingController();
   final _birthDateController = TextEditingController();
   
-  String _selectedGender = 'Erkak';
+  String _selectedGender = 'Male';
   DateTime? _selectedBirthDate;
   bool _isLoading = false;
   final UserService _userService = UserService();
@@ -69,7 +69,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
     if (_selectedBirthDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tug\'ilgan sanani tanlang')),
+        const SnackBar(content: Text('Please select your date of birth')),
       );
       return;
     }
@@ -154,7 +154,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 
                 // Description
                 Text(
-                  'Ilovadan to\'liq foydalanish uchun ma\'lumotlaringizni kiriting',
+                  'Enter your information to get the most from the app',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey.shade400,
@@ -178,7 +178,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Ismni kiriting';
+                      return 'Enter your first name';
                     }
                     return null;
                   },
@@ -199,7 +199,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Familiyani kiriting';
+                      return 'Enter your last name';
                     }
                     return null;
                   },
@@ -223,7 +223,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   onTap: _selectBirthDate,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Tug\'ilgan sanani tanlang';
+                      return 'Select your date of birth';
                     }
                     return null;
                   },
@@ -235,7 +235,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 DropdownButtonFormField<String>(
                   value: _selectedGender,
                   decoration: InputDecoration(
-                    labelText: 'Jins *',
+                    labelText: 'Gender *',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -243,9 +243,9 @@ class _SetupScreenState extends State<SetupScreen> {
                     fillColor: const Color(0xFF10141A),
                   ),
                   items: const [
-                    DropdownMenuItem(value: 'Erkak', child: Text('Erkak')),
-                    DropdownMenuItem(value: 'Ayol', child: Text('Ayol')),
-                    DropdownMenuItem(value: 'Boshqa', child: Text('Boshqa')),
+                    DropdownMenuItem(value: 'Male', child: Text('Male')),
+                    DropdownMenuItem(value: 'Female', child: Text('Female')),
+                    DropdownMenuItem(value: 'Other', child: Text('Other')),
                   ],
                   onChanged: (value) {
                     if (value != null) {
@@ -273,7 +273,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'Bo\'yni kiriting';
+                            return 'Enter your height';
                           }
                           final height = double.tryParse(value);
                           if (height == null || height < 50 || height > 250) {
@@ -298,7 +298,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'Vaznni kiriting';
+                            return 'Enter your weight';
                           }
                           final weight = double.tryParse(value);
                           if (weight == null || weight < 20 || weight > 300) {
@@ -337,7 +337,7 @@ class _SetupScreenState extends State<SetupScreen> {
                             ),
                           )
                         : const Text(
-                            'SAQLASH VA DAVOM ETISH',
+                            'SAVE AND CONTINUE',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,

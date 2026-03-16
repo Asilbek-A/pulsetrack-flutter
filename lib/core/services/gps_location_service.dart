@@ -5,13 +5,11 @@ import 'package:geolocator/geolocator.dart';
 
 /// GPS Location Tracking Service
 /// Real-time location tracking, distance calculation, speed, and route recording
+/// All data comes from the device's real GPS sensor — no mock/fake data
 class GpsLocationService {
   static final GpsLocationService _instance = GpsLocationService._internal();
   factory GpsLocationService() => _instance;
   GpsLocationService._internal();
-  
-  // Mock tracking for web
-  Timer? _mockTrackingTimer;
 
   // Streams
   final _locationController = StreamController<Position>.broadcast();
@@ -60,20 +58,9 @@ class GpsLocationService {
   /// Get current location (one-time)
   Future<Position?> getCurrentLocation() async {
     try {
-      // Web: Return mock location
+      // Web: GPS not available on web platform
       if (kIsWeb) {
-        return Position(
-          latitude: 41.2995,
-          longitude: 69.2401,
-          timestamp: DateTime.now(),
-          accuracy: 10,
-          altitude: 0,
-          heading: 0,
-          speed: 0,
-          speedAccuracy: 0,
-          altitudeAccuracy: 0,
-          headingAccuracy: 0,
-        );
+        return null;
       }
 
       // Mobile: Check permission
@@ -117,11 +104,9 @@ class GpsLocationService {
       _lastPosition = null;
       _trackingStartTime = DateTime.now();
 
-      // Web platform: Use mock tracking
+      // Web platform: GPS not available
       if (kIsWeb) {
-        _isTracking = true;
-        _startMockTracking();
-        return true;
+        return false;
       }
 
       // Mobile: Check permission and service
@@ -165,45 +150,8 @@ class GpsLocationService {
 
     await _positionSubscription?.cancel();
     _positionSubscription = null;
-    _mockTrackingTimer?.cancel();
-    _mockTrackingTimer = null;
     _isTracking = false;
     _trackingStartTime = null;
-  }
-
-  /// Start mock tracking for web testing
-  void _startMockTracking() {
-    // Starting point: Tashkent (example)
-    double lat = 41.2995;
-    double lng = 69.2401;
-    int pointIndex = 0;
-
-    _mockTrackingTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
-      // Simulate movement
-      lat += (math.Random().nextDouble() - 0.5) * 0.0002; // ~20m random movement
-      lng += (math.Random().nextDouble() - 0.5) * 0.0002;
-      
-      final mockPosition = Position(
-        latitude: lat,
-        longitude: lng,
-        timestamp: DateTime.now(),
-        accuracy: 10,
-        altitude: 0,
-        heading: 0,
-        speed: 2.5, // ~9 km/h
-        speedAccuracy: 0,
-        altitudeAccuracy: 0,
-        headingAccuracy: 0,
-      );
-
-      _onLocationUpdate(mockPosition);
-      pointIndex++;
-
-      // Stop after 50 points (100 seconds)
-      if (pointIndex >= 50) {
-        timer.cancel();
-      }
-    });
   }
 
   /// Handle location update

@@ -23,7 +23,7 @@ class HealthScreen extends StatelessWidget {
                   child: _Header(isConnected: provider.isConnected),
                 ),
                 
-                // Calibration Progress Banner (agar hali to'liq kalibrlanmagan bo'lsa)
+                // Calibration Progress Banner (if not fully calibrated yet)
                 if (provider.daysOfData < MetricUnlockService.kBiologicalAgeDays)
                   SliverToBoxAdapter(
                     child: _CalibrationBanner(daysCollected: provider.daysOfData),
@@ -72,15 +72,15 @@ class HealthScreen extends StatelessWidget {
 }
 
 // ============== CALIBRATION BANNER ==============
-/// WHOOP-style kalibrlash jarayoni banneri.
-/// Foydalanuvchi har bir metrika uchun qancha days qolganini ko'radi.
+/// WHOOP-style calibration progress banner.
+/// Shows the user how many days remain for each metric.
 class _CalibrationBanner extends StatelessWidget {
   final int daysCollected;
   const _CalibrationBanner({required this.daysCollected});
 
   @override
   Widget build(BuildContext context) {
-    // Next ochilish nima?
+    // What unlocks next?
     final milestones = [
       (days: MetricUnlockService.kSleepDays, label: 'Sleep & Recovery'),
       (days: MetricUnlockService.kSleepCoachDays, label: 'Sleep Coach'),
@@ -141,7 +141,7 @@ class _CalibrationBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${next.label} ochilishiga $remaining days remaining',
+                  '${next.label} unlocks in $remaining days',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
@@ -446,7 +446,7 @@ class _MetricsGridSection extends StatelessWidget {
   final HealthDataProvider provider;
   const _MetricsGridSection({required this.provider});
 
-  /// Metrika kartochkasini lock overlay bilan o'rab qaytaradi
+  /// Wraps a metric card with lock overlay if needed
   Widget _locked({
     required Widget card,
     required int requiredDays,
@@ -467,7 +467,7 @@ class _MetricsGridSection extends StatelessWidget {
     final days = provider.daysOfData;
     final cardWidth = (MediaQuery.of(context).size.width - 48) / 2;
 
-    // Build metrics grid – har doim barcha metrikalarni ko'rsatamiz
+    // Build metrics grid – always show all metrics
     List<Widget> metricCards = [];
 
     // ── Respiratory Rate (3+ kun) ────────────────────────────────────────────

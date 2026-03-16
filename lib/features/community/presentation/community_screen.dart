@@ -224,7 +224,7 @@ class _TeamsTab extends StatelessWidget {
           const SizedBox(height: 24),
 
           const Text(
-            'SIZNING TEAMLARINGIZ',
+            'YOUR TEAMS',
             style: TextStyle(
               fontSize: 12,
               letterSpacing: 1.2,
@@ -579,7 +579,7 @@ class _TerritoryTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Yuguring, hudud egallang, eng kuchli bo\'ling!',
+                  'Run, conquer territories, and be the strongest!',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey.shade400,
@@ -675,8 +675,8 @@ class _TerritoryTab extends StatelessWidget {
           
           _InfoCard(
             icon: Icons.map,
-            title: '2. Hudud Egallang',
-            description: 'Yugurilgan hududlar sizning rangingizda belgilanadi',
+            title: '2. Conquer Territory',
+            description: 'Running territories are marked in your chosen color',
             color: Colors.green,
           ),
           
@@ -684,8 +684,8 @@ class _TerritoryTab extends StatelessWidget {
           
           _InfoCard(
             icon: Icons.military_tech,
-            title: '3. Mudofaa Qiling',
-            description: 'Boshqa foydalanuvchilar sizning hududingizdan o\'tsa, uni olishlari mumkin!',
+            title: '3. Defend Your Territory',
+            description: 'Other users can capture your territory if they pass through it!',
             color: Colors.orange,
           ),
           
@@ -693,8 +693,8 @@ class _TerritoryTab extends StatelessWidget {
           
           _InfoCard(
             icon: Icons.emoji_events,
-            title: '4. Lider Bo\'ling',
-            description: 'Eng ko\'p territoriyaga ega bo\'lib, leaderboard\'da birinchi o\'rinni egallang',
+            title: '4. Become a Leader',
+            description: 'Own the most territories to reach the top of the leaderboard',
             color: const Color(0xFFFFD700),
           ),
         ],

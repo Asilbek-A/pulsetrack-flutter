@@ -41,8 +41,8 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
         final hoursOfSleep = sleepSession != null 
             ? sleepSession.duration.inMinutes / 60.0 
             : 0.0;
-        final sleepNeeded = 8.5; // Can be personalized
-        final healthyMinimum = 8.0;
+        final sleepNeeded = healthData.userProfilee.sleepNeedHours; // From user profile
+        final healthyMinimum = sleepNeeded - 0.5;
         final recentStrainAdd = (dailySummary?.strainScore ?? 0) * 0.01;
         
         final sleepEfficiency = sleepSession?.efficiency ?? 0;
@@ -98,15 +98,16 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
             }
           }
         } else {
-          // Default distribution
-          mediumStressHours = 0.1;
-          lowStressHours = hoursOfSleep - highStressHours - mediumStressHours;
+          // No data available — keep all stress values at 0
+          highStressHours = 0.0;
+          mediumStressHours = 0.0;
+          lowStressHours = 0.0;
         }
         
-        final awakePct = sleepSession?.awakePercentage ?? 5;
-        final lightPct = sleepSession?.lightPercentage ?? 46;
-        final deepPct = sleepSession?.deepPercentage ?? 25;
-        final remPct = sleepSession?.remPercentage ?? 24;
+        final awakePct = sleepSession?.awakePercentage ?? 0;
+        final lightPct = sleepSession?.lightPercentage ?? 0;
+        final deepPct = sleepSession?.deepPercentage ?? 0;
+        final remPct = sleepSession?.remPercentage ?? 0;
         
         final awakeDur = totalDur * awakePct / 100;
         final lightDur = totalDur * lightPct / 100;
@@ -291,7 +292,10 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                       const SizedBox(height: 16),
                       _SleepConsistencyChartCard(days: dayLabels),
                       const SizedBox(height: 16),
-                      _TimeInBedChart(days: dayLabels),
+                      _TimeInBedChart(
+                        days: dayLabels,
+                        weekSessions: weekSessions,
+                      ),
                       const SizedBox(height: 16),
                       _WeeklyBarChart(
                         title: 'SLEEP EFFICIENCY',
@@ -311,7 +315,22 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                         barColor: const Color(0xFF5B9BD5),
                       ),
                       const SizedBox(height: 16),
-                      _WeeklyStressChart(days: dayLabels),
+                      _WeeklyStressChart(
+                        days: dayLabels,
+                        weekHighStress: List.generate(7, (i) {
+                          final date = DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i));
+                          final session = sessionsByDate[date];
+                          if (session == null) return 0.0;
+                          // Use awakePercentage as proxy for high-stress fraction
+                          return (session.duration.inMinutes / 60.0) * session.awakePercentage / 100;
+                        }),
+                        weekMedStress: List.generate(7, (i) {
+                          final date = DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i));
+                          final session = sessionsByDate[date];
+                          if (session == null) return 0.0;
+                          return (session.duration.inMinutes / 60.0) * session.lightPercentage / 100 * 0.15;
+                        }),
+                      ),
                       const SizedBox(height: 100),
                     ],
                   ),
@@ -1199,16 +1218,16 @@ class _FullCirclePainter extends CustomPainter {
 
     canvas.drawCircle(center, radius, bgPaint);
 
-    // Progress - yuqoridan boshlab soat yo'nalishida
+    // Progress - starting from top, clockwise direction
     final progressPaint = Paint()
       ..color = progressColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
-    // -90 gradus (yuqori) dan boshlab, progress * 360 gradus
-    const startAngle = -math.pi / 2; // Highdan boshlash
-    final sweepAngle = 2 * math.pi * progress; // To'liq doira uchun 2*pi
+    // -90 degrees (top) start, progress * 360 degrees
+    const startAngle = -math.pi / 2; // Start from top
+    final sweepAngle = 2 * math.pi * progress; // Full circle = 2*pi
 
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
@@ -2472,7 +2491,7 @@ class _StressLineChart extends StatelessWidget {
             ),
             child: Center(
               child: Text(
-                'Ma\'lumotlar yo\'q',
+                'No data available',
                 style: TextStyle(color: Colors.grey.shade600),
               ),
             ),
@@ -2522,9 +2541,9 @@ class _StressLineChart extends StatelessWidget {
               reservedSize: 20,
               interval: 25,
               getTitlesWidget: (val, _) {
-                if (val == 0) return Text('23:57', style: TextStyle(fontSize: 9, color: Colors.grey.shade600));
+                if (val == 0) return Text('Start', style: TextStyle(fontSize: 9, color: Colors.grey.shade600));
                 if (val == 50) return const Icon(Icons.nightlight, size: 12, color: Colors.grey);
-                if (val == 100) return Text('09:55', style: TextStyle(fontSize: 9, color: Colors.grey.shade600));
+                if (val == 100) return Text('End', style: TextStyle(fontSize: 9, color: Colors.grey.shade600));
                 return const SizedBox.shrink();
               },
             ),
@@ -3102,13 +3121,55 @@ class _SleepConsistencyChartCard extends StatelessWidget {
   }
 }
 
-// ===== TIME IN BED CHART =====
+// ===== TIME IN BED CHART (real data from sleep sessions) =====
 class _TimeInBedChart extends StatelessWidget {
   final List<String> days;
-  const _TimeInBedChart({required this.days});
+  final List<SleepSession> weekSessions;
+  const _TimeInBedChart({required this.days, required this.weekSessions});
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    // Build 7-day bed/wake data from real sessions
+    final bedHours = <double>[];
+    final wakeHours = <double>[];
+    for (int i = 0; i < 7; i++) {
+      final date = DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i));
+      SleepSession? session;
+      for (var s in weekSessions) {
+        final sd = DateTime(s.bedTime.year, s.bedTime.month, s.bedTime.day);
+        if (sd.year == date.year && sd.month == date.month && sd.day == date.day) {
+          session = s;
+          break;
+        }
+      }
+      if (session != null) {
+        // Convert bed/wake to hour of day (fractional)
+        double bed = session.bedTime.hour + session.bedTime.minute / 60.0;
+        double wake = session.wakeTime.hour + session.wakeTime.minute / 60.0;
+        bedHours.add(bed);
+        wakeHours.add(wake);
+      } else {
+        bedHours.add(0);
+        wakeHours.add(0);
+      }
+    }
+
+    // Determine bed/wake labels from last available session
+    String bedLabel = '--:--';
+    String wakeLabel = '--:--';
+    for (int i = 6; i >= 0; i--) {
+      if (bedHours[i] > 0 || wakeHours[i] > 0) {
+        final bH = bedHours[i].floor();
+        final bM = ((bedHours[i] - bH) * 60).round();
+        bedLabel = '${bH.toString().padLeft(2, '0')}:${bM.toString().padLeft(2, '0')}';
+        final wH = wakeHours[i].floor();
+        final wM = ((wakeHours[i] - wH) * 60).round();
+        wakeLabel = '${wH.toString().padLeft(2, '0')}:${wM.toString().padLeft(2, '0')}';
+        break;
+      }
+    }
+
     return _Card(
       title: 'TIME IN BED',
       hasChevron: true,
@@ -3131,15 +3192,17 @@ class _TimeInBedChart extends StatelessWidget {
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: List.generate(7, (i) {
+                  final hasSleep = bedHours[i] > 0 || wakeHours[i] > 0;
                   final isLast = i == 6;
-                  // Last day: bed at ~1am (25-24=1), wake at 9am
                   return BarChartGroupData(
                     x: i,
                     barRods: [
                       BarChartRodData(
-                        toY: isLast ? 9 : 0.1,
-                        fromY: isLast ? 1 : 0,
-                        color: isLast ? const Color(0xFF5B9BD5) : const Color(0xFF1A1A1A),
+                        toY: hasSleep ? wakeHours[i] : 0.1,
+                        fromY: hasSleep ? bedHours[i] : 0,
+                        color: hasSleep
+                            ? (isLast ? const Color(0xFF5B9BD5) : const Color(0xFF3A7BC8))
+                            : const Color(0xFF1A1A1A),
                         width: 24,
                         borderRadius: BorderRadius.circular(4),
                       ),
@@ -3155,9 +3218,9 @@ class _TimeInBedChart extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('00:57', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                  Text(bedLabel, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
                   const SizedBox(height: 60),
-                  Text('09:00', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                  Text(wakeLabel, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
                 ],
               ),
             ],
@@ -3176,13 +3239,33 @@ class _TimeInBedChart extends StatelessWidget {
   }
 }
 
-// ===== WEEKLY STRESS CHART =====
+// ===== WEEKLY STRESS CHART (real data) =====
 class _WeeklyStressChart extends StatelessWidget {
   final List<String> days;
-  const _WeeklyStressChart({required this.days});
+  final List<double> weekHighStress;
+  final List<double> weekMedStress;
+  const _WeeklyStressChart({
+    required this.days,
+    required this.weekHighStress,
+    required this.weekMedStress,
+  });
 
   @override
   Widget build(BuildContext context) {
+    // Calculate max for chart scale
+    double maxVal = 0;
+    for (int i = 0; i < 7; i++) {
+      final total = weekHighStress[i] + weekMedStress[i];
+      if (total > maxVal) maxVal = total;
+    }
+    if (maxVal < 1) maxVal = 1;
+
+    // Latest day's total for label
+    final lastTotal = weekHighStress.last + weekMedStress.last;
+    final labelH = lastTotal.floor();
+    final labelM = ((lastTotal - labelH) * 60).round();
+    final totalLabel = '$labelH:${labelM.toString().padLeft(2, '0')}';
+
     return _Card(
       title: 'SLEEP STRESS',
       hasChevron: true,
@@ -3202,26 +3285,35 @@ class _WeeklyStressChart extends StatelessWidget {
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
-                maxY: 1,
+                maxY: maxVal,
                 barTouchData: BarTouchData(enabled: false),
                 titlesData: const FlTitlesData(show: false),
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
-                  horizontalInterval: 0.25,
+                  horizontalInterval: maxVal / 4,
                   getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFF1A1A1A), strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
                 barGroups: List.generate(7, (i) {
                   final isLast = i == 6;
+                  final high = weekHighStress[i];
+                  final med = weekMedStress[i];
+                  final total = high + med;
+                  final hasData = total > 0;
                   return BarChartGroupData(
                     x: i,
                     barRods: [
                       BarChartRodData(
-                        toY: isLast ? 0.05 : 0.01,
-                        color: isLast ? const Color(0xFF2ECC71) : const Color(0xFF1A1A1A),
+                        toY: hasData ? total : 0.01,
+                        color: hasData
+                            ? (isLast ? const Color(0xFF2ECC71) : const Color(0xFF3A7BC8))
+                            : const Color(0xFF1A1A1A),
                         width: 24,
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                        rodStackItems: hasData && high > 0 ? [
+                          BarChartRodStackItem(med, total, const Color(0xFFF5A623)),
+                        ] : [],
                       ),
                     ],
                   );
@@ -3233,7 +3325,7 @@ class _WeeklyStressChart extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Text('0:00', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+              child: Text(totalLabel, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
             ),
           ),
           const SizedBox(height: 8),
@@ -3450,7 +3542,7 @@ class _HoursVsNeededDetail extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Yana ${_fmt(deficit)} uxlash kerak edi. Ertaga erta yotishga harakat qiling.',
+                    'You needed ${_fmt(deficit)} more sleep. Try going to bed earlier tomorrow.',
                     style: const TextStyle(color: Colors.orange, fontSize: 13),
                   ),
                 ),

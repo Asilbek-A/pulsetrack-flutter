@@ -384,7 +384,7 @@ class _GpsMapScreenState extends State<GpsMapScreen> {
                                 ),
                                 icon: const Icon(Icons.play_arrow),
                                 label: const Text(
-                                  'BOSHLASH',
+                                  'START',
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,

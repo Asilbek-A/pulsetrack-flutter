@@ -53,15 +53,15 @@ enum JournalEntryType {
   String get displayName {
     switch (this) {
       case JournalEntryType.coffee:
-        return 'Kofe';
+        return 'Coffee';
       case JournalEntryType.supplement:
-        return 'Qo\'shimcha modda';
+        return 'Supplement';
       case JournalEntryType.medication:
-        return 'Dori';
+        return 'Medication';
       case JournalEntryType.vitamin:
         return 'Vitamin';
       case JournalEntryType.other:
-        return 'Boshqa';
+        return 'Other';
     }
   }
 

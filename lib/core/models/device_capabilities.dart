@@ -1,4 +1,4 @@
-/// Device Capabilities - qurilma qaysi ma'lumotlarni bera olishini aniqlash
+/// Device Capabilities - determine which data the device can provide
 
 class DeviceCapabilities {
   final bool hasHeartRate;
@@ -332,9 +332,9 @@ class KnownDeviceProfilees {
     }
 
     // ========== GENERIC / UNKNOWN ==========
-    // Faqat standard BLE servicelarni qo'llab-quvvatlaydi
+    // Only supports standard BLE services
     return DeviceCapabilities(
-      hasHeartRate: true,  // Aksariyat qurilmalarda bor
+      hasHeartRate: true,  // Most devices have this
       hasHRV: true,        // HR bilan birga keladi
       hasBattery: true,    // Standart service
     );

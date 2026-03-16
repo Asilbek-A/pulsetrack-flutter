@@ -7,8 +7,8 @@ import '../../../core/api_client.dart';
 
 enum PostPrivacy {
   publicAll,      // 🌍 All users
-  community,      // 👥 Community'ga
-  privateOnly,    // 🔒 Faqat o'zimda
+  community,      // 👥 Post to Community
+  privateOnly,    // 🔒 Save privately
 }
 
 class WorkoutSummaryScreen extends StatefulWidget {
@@ -234,7 +234,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             
             // Privacy Selection
             const Text(
-              '📤 NATIJANI BO\'LISHISH?',
+              '📤 SHARE YOUR RESULTS?',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -258,7 +258,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             
             _PrivacyOption(
               icon: Icons.groups,
-              title: 'Community\'ga post qilish',
+              title: 'Post to Community',
               subtitle: 'Faqat do\'stlaringiz',
               color: Colors.blue,
               isSelected: _selectedPrivacy == PostPrivacy.community,
@@ -269,7 +269,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
             
             _PrivacyOption(
               icon: Icons.lock,
-              title: 'Faqat o\'zimda saqlash',
+              title: 'Save privately',
               subtitle: 'Hech kim ko\'rmaydi',
               color: Colors.grey,
               isSelected: _selectedPrivacy == PostPrivacy.privateOnly,
@@ -300,7 +300,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                         ),
                       )
                     : const Text(
-                        'SAQLASH',
+                        'SAVE',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -386,13 +386,13 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       String message;
       switch (_selectedPrivacy!) {
         case PostPrivacy.publicAll:
-          message = 'Exercise saqlandi va barcha foydalanuvchilarga ko\'rsatildi! 🌍';
+          message = 'Exercise saved and visible to all users! 🌍';
           break;
         case PostPrivacy.community:
-          message = 'Exercise saqlandi va community\'ga post qilindi! 👥';
+          message = 'Exercise saved and posted to the community! 👥';
           break;
         case PostPrivacy.privateOnly:
-          message = 'Exercise shaxsiy arxivga saqlandi! 🔒';
+          message = 'Exercise saved to your private archive! 🔒';
           break;
       }
       
@@ -411,7 +411,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Errorlik yuz berdi: $e'),
+          content: Text('An error occurred: $e'),
           backgroundColor: Colors.red,
         ),
       );

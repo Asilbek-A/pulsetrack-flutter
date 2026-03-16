@@ -48,7 +48,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
           age = calculatedAge;
           height = (profile['heightCm'] ?? 175).toDouble();
           weight = (profile['weightKg'] ?? 70).toDouble();
-          gender = profile['gender'] ?? 'Erkak';
+          gender = profile['gender'] ?? 'Male';
           _isLoading = false;
         });
       }
@@ -145,7 +145,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
-                    child: const Text('Profileni tahrirlash'),
+                    child: const Text('Edit Profile'),
                   ),
                 ],
               ),
@@ -177,7 +177,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                         child: _StatTile(
                           icon: Icons.calendar_today,
                           label: 'Age',
-                          value: '$age yosh',
+                          value: '$age years',
                         ),
                       ),
                       Expanded(
@@ -223,7 +223,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                 children: [
                   _MenuTile(
                     icon: Icons.watch,
-                    title: 'Qurilmalar',
+                    title: 'Devices',
                     subtitle: 'Connected: PulseTrack Band',
                     onTap: () => _showDevices(context),
                   ),
@@ -231,7 +231,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                   _MenuTile(
                     icon: Icons.notifications,
                     title: 'Notifications',
-                    subtitle: 'Push, email sozlamalari',
+                    subtitle: 'Push, email settings',
                     onTap: () => _showNotificationSettings(context),
                   ),
                   _MenuDivider(),
@@ -245,7 +245,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                   _MenuTile(
                     icon: Icons.map,
                     title: 'Mening Territoriyalarim',
-                    subtitle: 'Egallangan hududlar va statistika',
+                    subtitle: 'Conquered territories and statistics',
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -264,8 +264,8 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                   _MenuDivider(),
                   _MenuTile(
                     icon: Icons.download,
-                    title: 'Ma\'lumotlarni eksport',
-                    subtitle: 'CSV, PDF formatida yuklab olish',
+                    title: 'Export Data',
+                    subtitle: 'Download in CSV, PDF format',
                     onTap: () => _exportData(context),
                   ),
                 ],
@@ -290,7 +290,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                   _MenuDivider(),
                   _MenuTile(
                     icon: Icons.info_outline,
-                    title: 'Ilova haqida',
+                    title: 'About App',
                     subtitle: 'Version 1.0.0',
                     onTap: () => _showAbout(context),
                   ),
@@ -350,7 +350,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Profileni tahrirlash',
+              'Edit Profile',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -412,7 +412,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                   });
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Profile yangilandi!')),
+                    const SnackBar(content: Text('Profile updated!')),
                   );
                 },
                 style: ElevatedButton.styleFrom(
@@ -485,7 +485,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF10141A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Tilni tanlang'),
+        title: const Text('Select Language'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -522,7 +522,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Qurilmalar',
+              'Devices',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -600,7 +600,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
                   Navigator.pop(context);
                 },
                 icon: const Icon(Icons.add),
-                label: const Text('Yangi qurilma qo\'shish'),
+                label: const Text('Add New Device'),
               ),
             ),
           ],
@@ -672,7 +672,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
 
   void _showStatistics(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Statistics sahifasi tez orada!')),
+      const SnackBar(content: Text('Statistics page coming soon!')),
     );
   }
 
@@ -739,11 +739,11 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
             ListTile(
               leading: const Icon(Icons.table_chart, color: Color(0xFF10B981)),
               title: const Text('CSV format'),
-              subtitle: const Text('Excel uchun'),
+              subtitle: const Text('For Excel'),
               onTap: () {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('CSV yuklab olinmoqda...')),
+                  const SnackBar(content: Text('Downloading CSV...')),
                 );
               },
             ),
@@ -754,7 +754,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
               onTap: () {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('PDF yuklab olinmoqda...')),
+                  const SnackBar(content: Text('Downloading PDF...')),
                 );
               },
             ),
@@ -766,7 +766,7 @@ class _ProfileeScreenState extends State<ProfileeScreen> {
 
   void _showHelp(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Help sahifasi tez orada!')),
+      const SnackBar(content: Text('Help page coming soon!')),
     );
   }
 

@@ -212,7 +212,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                       Icon(Icons.qr_code_scanner, color: Colors.white, size: 32),
                       SizedBox(height: 8),
                       Text(
-                        'Qurilma qutisidagi yoki\nilovadagi QR kodni skanerlang',
+                        'Scan the QR code on your device box or in the app',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white,
@@ -227,7 +227,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.bluetooth_searching, color: Colors.white70),
                   label: const Text(
-                    'QR kodsiz qidirish',
+                    'Search without QR code',
                     style: TextStyle(color: Colors.white70),
                   ),
                 ),

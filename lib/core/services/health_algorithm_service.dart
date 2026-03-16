@@ -155,36 +155,39 @@ class HealthAlgorithmService {
   ///   Resting HR  20%
   ///   Sleep score 20%
   /// Each component is normalized to 0-100 against personal 28-day baseline
+  /// Returns 0 if no real sensor data available (no fake defaults)
   int calculateRecoveryScore({
     SleepSession? lastNightSleep,
     double? previousDayStrain,
   }) {
-    // --- HRV component (60%) ---
-    double hrvScore = 50.0;
+    // ── Require REAL HRV data — no defaults ──
     final hrv = _bleService.calculateHRV();
-    if (hrv != null && hrv.rmssd > 0) {
-      final baseline = _effectiveHrvBaseline();
-      // Logarithmic normalization — WHOOP uses log-transformed HRV
-      final logCurrent = math.log(hrv.rmssd + 1);
-      final logBaseline = math.log(baseline + 1);
-      final ratio = logCurrent / logBaseline;
-      // Map ratio 0.5–1.5 → 0–100
-      hrvScore = ((ratio - 0.5) / 1.0 * 100).clamp(0, 100);
+    if (hrv == null || hrv.rmssd <= 0) {
+      // No real HRV data from bracelet — can't calculate recovery
+      return 0;
     }
+
+    // --- HRV component (60%) ---
+    final baseline = _effectiveHrvBaseline();
+    final logCurrent = math.log(hrv.rmssd + 1);
+    final logBaseline = math.log(baseline + 1);
+    final ratio = logCurrent / logBaseline;
+    // Map ratio 0.5–1.5 → 0–100
+    double hrvScore = ((ratio - 0.5) / 1.0 * 100).clamp(0, 100);
 
     // --- Resting HR component (20%) ---
     double rhrScore = 50.0;
-    final currentRHR = _bleService.getRestingHR() ?? _userProfilee.restingHR;
-    final baselineRHR = _effectiveRhrBaseline();
-    if (currentRHR > 0 && baselineRHR > 0) {
+    final realRHR = _bleService.getRestingHR();
+    if (realRHR != null && realRHR > 0) {
+      final baselineRHR = _effectiveRhrBaseline();
       // Lower RHR than baseline = better recovery
-      final ratio = baselineRHR / currentRHR.toDouble();
+      final rhrRatio = baselineRHR / realRHR.toDouble();
       // Map ratio 0.8–1.2 → 0–100
-      rhrScore = ((ratio - 0.8) / 0.4 * 100).clamp(0, 100);
+      rhrScore = ((rhrRatio - 0.8) / 0.4 * 100).clamp(0, 100);
     }
 
     // --- Sleep component (20%) ---
-    double sleepScore = 50.0;
+    double sleepScore = 0.0; // Default 0 instead of 50 — no fake data
     if (lastNightSleep != null) {
       sleepScore = lastNightSleep.sleepScore.toDouble().clamp(0, 100);
     }
@@ -534,6 +537,9 @@ class HealthAlgorithmService {
     final currentHR = _bleService.hrHistory.isNotEmpty
         ? _bleService.hrHistory.last.bpm : 0;
 
+    // No real data — return 0 (unknown stress)
+    if (currentHR <= 0) return 0;
+
     double stress = 50.0;
 
     if (hrv != null && hrv.rmssd > 0) {
@@ -557,10 +563,10 @@ class HealthAlgorithmService {
       }
     }
 
-    // HR elevation vs resting
-    final rhr = _bleService.getRestingHR() ?? _userProfilee.restingHR;
-    if (currentHR > 0 && rhr > 0) {
-      final elevation = (currentHR - rhr) / rhr;
+    // HR elevation vs resting — only use REAL resting HR from bracelet
+    final realRHR = _bleService.getRestingHR();
+    if (realRHR != null && realRHR > 0) {
+      final elevation = (currentHR - realRHR) / realRHR;
       if (elevation > 0.4)       stress += 20;
       else if (elevation > 0.25) stress += 12;
       else if (elevation > 0.15) stress += 6;
@@ -590,12 +596,14 @@ class HealthAlgorithmService {
     return (calPerMin / 60.0).clamp(0.0, 0.5);
   }
 
-  CaloriesData calculateDailyCalories({double? customGoal}) {
+  CaloriesData calculateDailyCalories({double? customGoal, bool includeBMR = false}) {
     return CaloriesData(
       timestamp: DateTime.now(),
-      totalCalories: _userProfilee.bmr + _todayActiveCalories,
+      totalCalories: includeBMR 
+          ? _userProfilee.bmr + _todayActiveCalories 
+          : _todayActiveCalories,
       activeCalories: _todayActiveCalories,
-      bmr: _userProfilee.bmr,
+      bmr: includeBMR ? _userProfilee.bmr : 0,
       goal: customGoal ?? _userProfilee.caloriesGoal,
     );
   }
@@ -672,7 +680,7 @@ class HealthAlgorithmService {
       currentStress: calculateStressLevel(),
       todaySteps: _bleService.todaySteps,
       todayDistance: _bleService.todayDistance,
-      todayCalories: _userProfilee.bmr + _todayActiveCalories,
+      todayCalories: _todayActiveCalories, // BMR only added when profile is loaded
       todayActiveCalories: _todayActiveCalories,
       todayActiveMinutes: _todayActiveMinutes,
       currentStrain: calculateStrainScore(),

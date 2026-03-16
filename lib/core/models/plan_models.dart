@@ -8,11 +8,11 @@ enum WeightGoal {
   String get displayName {
     switch (this) {
       case WeightGoal.lose:
-        return 'Vazn yo\'qotish';
+        return 'Lose Weight';
       case WeightGoal.maintain:
-        return 'Vazn saqlash';
+        return 'Maintain Weight';
       case WeightGoal.gain:
-        return 'Vazn oshirish';
+        return 'Gain Weight';
     }
   }
 }

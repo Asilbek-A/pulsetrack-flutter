@@ -84,7 +84,7 @@ class _ColorSelectionScreenState extends State<ColorSelectionScreen> {
               
               // Title
               const Text(
-                'SIZNING RANGINGIZ',
+                'YOUR COLOR',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -97,7 +97,7 @@ class _ColorSelectionScreenState extends State<ColorSelectionScreen> {
               const SizedBox(height: 16),
               
               const Text(
-                'Territoriya rangini tanlang',
+                'Select Territory Color',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -108,7 +108,7 @@ class _ColorSelectionScreenState extends State<ColorSelectionScreen> {
               const SizedBox(height: 16),
               
               Text(
-                'Yugurgan hududlaringiz xaritada shu rangda ko\'rinadi va sizga tegishli bo\'ladi',
+                'Your running territories will be displayed in this color on the map',
                 style: TextStyle(
                   fontSize: 15,
                   color: Colors.grey.shade400,
@@ -232,7 +232,7 @@ class _ColorSelectionScreenState extends State<ColorSelectionScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Tanlangan rang',
+                              'Selected Color',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey,
@@ -275,7 +275,7 @@ class _ColorSelectionScreenState extends State<ColorSelectionScreen> {
                     ),
                   ),
                   child: const Text(
-                    'DAVOM ETISH',
+                    'CONTINUE',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

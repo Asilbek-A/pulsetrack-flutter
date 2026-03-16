@@ -361,7 +361,7 @@ class _ConnectedDeviceInfo extends StatelessWidget {
                     const Icon(Icons.checklist, color: Color(0xFF00E0FF), size: 16),
                     const SizedBox(width: 8),
                     const Text(
-                      'QURILMA IMKONIYATLARI',
+                      'DEVICE CAPABILITIES',
                       style: TextStyle(
                         color: Colors.grey,
                         fontSize: 11,
@@ -643,7 +643,7 @@ class _ScanSectionState extends State<_ScanSection> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Connect Device uchun Bluetooth-ni yoqing',
+              'Enable Bluetooth to connect your device',
               style: TextStyle(color: Colors.grey.shade400, fontSize: 14),
             ),
           ],
@@ -688,7 +688,7 @@ class _ScanSectionState extends State<_ScanSection> {
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
                       : const Icon(Icons.bluetooth_searching),
-                  label: Text(widget.provider.isScanning ? 'To\'xtatish' : 'Qidirish'),
+                  label: Text(widget.provider.isScanning ? 'Stop' : 'Search'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF238636),
                     foregroundColor: Colors.white,
@@ -729,7 +729,7 @@ class _ScanSectionState extends State<_ScanSection> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Avtomatik ulanish...',
+                        'Auto connecting...',
                         style: TextStyle(
                           color: Color(0xFF00E0FF),
                           fontWeight: FontWeight.w600,
@@ -775,7 +775,7 @@ class _ScanSectionState extends State<_ScanSection> {
                       const SizedBox(height: 20),
                       Text(
                         widget.provider.isScanning
-                            ? 'Qidirilmoqda...'
+                            ? 'Searching...'
                             : 'Connect Device',
                         style: const TextStyle(
                           color: Colors.white,
@@ -785,7 +785,7 @@ class _ScanSectionState extends State<_ScanSection> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'QR kod bilan tez ulaning yoki\nqo\'lda qidiring',
+                        'Connect quickly via QR code or\nsearch manually',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.grey.shade500,
@@ -851,7 +851,7 @@ class _ScanSectionState extends State<_ScanSection> {
         // Show snackbar
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${result.deviceName ?? "Qurilma"} qidirilmoqda...'),
+            content: Text('Searching for ${result.deviceName ?? "device"}...'),
             backgroundColor: const Color(0xFF00E0FF),
             duration: const Duration(seconds: 2),
           ),
@@ -925,7 +925,7 @@ class _ScanSectionState extends State<_ScanSection> {
       
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No device found. Qurilma yaqinda va yoqilganligini tekshiring.'),
+          content: Text('No device found. Make sure your device is nearby and turned on.'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -978,7 +978,7 @@ class _ScanSectionState extends State<_ScanSection> {
             ),
             const SizedBox(height: 12),
             Text(
-              'MAC manzil topilmadi. Qo\'lda qidirish orqali ulaning.',
+              'MAC address not found. Connect via manual search.',
               style: TextStyle(color: Colors.orange.shade300, fontSize: 12),
             ),
           ],
@@ -994,7 +994,7 @@ class _ScanSectionState extends State<_ScanSection> {
               widget.provider.startScan();
             },
             icon: const Icon(Icons.bluetooth_searching, size: 18),
-            label: const Text('Qidirish'),
+            label: const Text('Search'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF238636),
             ),
@@ -1019,7 +1019,7 @@ class _ScanSectionState extends State<_ScanSection> {
             ),
             const SizedBox(height: 16),
             Text(
-              '${device.platformName} ga ulanmoqda...',
+              'Connecting to ${device.platformName}...',
               style: const TextStyle(color: Colors.white),
             ),
           ],
@@ -1046,7 +1046,7 @@ class _ScanSectionState extends State<_ScanSection> {
               children: [
                 const Icon(Icons.check_circle, color: Colors.white),
                 const SizedBox(width: 8),
-                Text('${device.platformName} ulandi!'),
+                Text('${device.platformName} connected!'),
               ],
             ),
             backgroundColor: Colors.green,
@@ -1055,7 +1055,7 @@ class _ScanSectionState extends State<_ScanSection> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${device.platformName} ga ulanib bo\'lmadi'),
+            content: Text('Failed to connect to ${device.platformName}'),
             backgroundColor: Colors.red,
           ),
         );

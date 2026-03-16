@@ -101,7 +101,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       ),
                       const SizedBox(width: 8),
                       _FilterChip(
-                        label: 'Mening postlarim',
+                        label: 'My Posts',
                         isSelected: _feedFilter == 'mine',
                         onTap: () {
                           setState(() => _feedFilter = 'mine');
@@ -150,7 +150,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Birinchi mashqingizni yakunlang va natijani bo\'lishing!',
+              'Complete your first workout and share your results!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
@@ -244,7 +244,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Feed sozlamalari',
+              'Feed Settings',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -252,7 +252,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             ),
             const SizedBox(height: 20),
             SwitchListTile(
-              title: const Text('Do\'stlarning postlari'),
+              title: const Text("Friends' Posts"),
               value: _feedFilter != 'mine',
               onChanged: (val) {
                 setState(() => _feedFilter = val ? 'friends' : 'mine');
@@ -260,7 +260,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               },
             ),
             SwitchListTile(
-              title: const Text('Global postlar (barcha)'),
+              title: const Text('Global Posts (All)'),
               value: _feedFilter == 'all',
               onChanged: (val) {
                 setState(() => _feedFilter = val ? 'all' : 'friends');
@@ -484,7 +484,7 @@ class _PostCard extends StatelessWidget {
                                 size: 48, color: Colors.grey.shade700),
                             const SizedBox(height: 8),
                             Text(
-                              'Xarita ko\'rinishi',
+                              'Map View',
                               style: TextStyle(color: Colors.grey.shade600),
                             ),
                           ],
@@ -624,13 +624,13 @@ class _PostCard extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.edit, color: Colors.white),
-                title: const Text('Post matnini o\'zgartirish'),
+                title: const Text('Edit post text'),
                 onTap: () {
                   Navigator.pop(context);
-                  // Hozircha faqat Placeholder Snackbar
+                  // Placeholder Snackbar for future edit feature
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Edit post funksiyasi tez orada qo\'shiladi'),
+                      content: Text('Edit post feature is coming soon'),
                     ),
                   );
                 },
@@ -638,14 +638,14 @@ class _PostCard extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
                 title: const Text(
-                  'Postni o\'chirish',
+                  'Delete Post',
                   style: TextStyle(color: Colors.red),
                 ),
                 onTap: () {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Delete post funksiyasi tez orada qo\'shiladi'),
+                      content: Text('Delete post feature is coming soon'),
                     ),
                   );
                 },
@@ -802,7 +802,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Kommentariyalar (${widget.post['comments']})',
+            'Comments (${widget.post['comments']})',
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,

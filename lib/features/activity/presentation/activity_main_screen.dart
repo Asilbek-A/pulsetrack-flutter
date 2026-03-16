@@ -115,7 +115,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Yangi mashq boshlang',
+                              'Start a new workout',
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
@@ -124,7 +124,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Sizning rangingiz: $_selectedColorName',
+                              'Your color: $_selectedColorName',
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: Colors.white,
@@ -163,7 +163,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Text(
-                      '🗺️ Yugurgan hududlaringiz xaritada shu rangda ko\'rinadi',
+                      '🗺️ Your running territories will appear on the map in this color',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.white,
@@ -239,7 +239,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             const SizedBox(height: 24),
             
             const Text(
-              'MASHQ TURINI TANLANG',
+              'SELECT WORKOUT TYPE',
               style: TextStyle(
                 fontSize: 12,
                 letterSpacing: 1.2,
@@ -254,7 +254,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             _WorkoutTypeCard(
               icon: Icons.directions_run,
               title: 'Running (Outdoor)',
-              subtitle: 'GPS xarita + real-time tracking',
+              subtitle: 'GPS map + real-time tracking',
               color: const Color(0xFF00E0FF),
               onTap: () {
                 Navigator.of(context).push(
@@ -270,7 +270,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             _WorkoutTypeCard(
               icon: Icons.directions_bike,
               title: 'Cycling',
-              subtitle: 'Cyclingda sayr',
+              subtitle: 'Cycling ride',
               color: const Color(0xFF10B981),
               onTap: () {
                 // TODO: Implement cycling workout
@@ -284,8 +284,8 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             
             _WorkoutTypeCard(
               icon: Icons.fitness_center,
-              title: 'Zal mashqi',
-              subtitle: 'Kuch mashqlari',
+              title: 'Gym Workout',
+              subtitle: 'Strength training',
               color: const Color(0xFFF59E0B),
               onTap: () {
                 // TODO: Implement gym workout
@@ -300,7 +300,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             _WorkoutTypeCard(
               icon: Icons.flash_on,
               title: 'HIIT',
-              subtitle: 'High intensiv mashq',
+              subtitle: 'High intensity workout',
               color: const Color(0xFFEF4444),
               onTap: () {
                 // TODO: Implement HIIT workout
@@ -330,7 +330,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             _WorkoutTypeCard(
               icon: Icons.directions_walk,
               title: 'Walking',
-              subtitle: 'GPS xarita + tracking',
+              subtitle: 'GPS map + tracking',
               color: const Color(0xFF00D47E),
               onTap: () {
                 Navigator.of(context).push(
@@ -345,7 +345,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
             
             // Recent Workouts (placeholder)
             const Text(
-              'SO\'NGGI MASHQLAR',
+              'RECENT WORKOUTS',
               style: TextStyle(
                 fontSize: 12,
                 letterSpacing: 1.2,
@@ -367,7 +367,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                   Icon(Icons.fitness_center, size: 48, color: Colors.grey.shade700),
                   const SizedBox(height: 16),
                   Text(
-                    'Hali mashq yo\'q',
+                    'No workouts yet',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -376,7 +376,7 @@ class _ActivityMainScreenState extends State<ActivityMainScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Birinchi mashqingizni boshlang!',
+                    'Start your first workout!',
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.grey.shade700,

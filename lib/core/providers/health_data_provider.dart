@@ -43,7 +43,7 @@ class HealthDataProvider extends ChangeNotifier {
   int? _currentSpO2;
   double? _currentTemperature;
   double? _currentRespiratoryRate;
-  int _currentStress = 50;
+  int _currentStress = 0; // 0 = no data, not default 50
 
   // Daily Metrics
   int _recoveryScore = 0;
@@ -55,6 +55,11 @@ class HealthDataProvider extends ChangeNotifier {
   double _todayActiveCalories = 0;
   int _todayActiveMinutes = 0;
   int _todayFloors = 0;
+  
+  // Track whether we have real data (not defaults)
+  bool _hasRealHRV = false;  // true when 20+ real RR intervals received
+  bool _hasRealSleep = false; // true when at least one sleep session analyzed
+  bool _userProfileLoaded = false; // true when profile loaded from backend
   
   // GPS Tracking
   bool _isGpsTracking = false;
@@ -180,7 +185,7 @@ class HealthDataProvider extends ChangeNotifier {
   /// Minimum required days for biological age calculation (like WHOOP: 33 days)
   static const int minDaysForAge = 33;
 
-  /// Umumiy to'plangan kunlar soni (cheksiz – barcha metrikalar uchun ishlatiladi).
+  /// Total collected days count (used for all metrics).
   /// Uyqu tarixidan + kunlik tarixdan hisoblanadi.
   int get daysOfData {
     final now = DateTime.now();
@@ -206,7 +211,7 @@ class HealthDataProvider extends ChangeNotifier {
   bool get isSpO2Unlocked => daysOfData >= 30;
   bool get isTemperatureUnlocked => daysOfData >= 30;
   bool get isHealthMonitorUnlocked => daysOfData >= 30;
-  // biologicalAge uchun mavjud hasEnoughDataForAge dan foydalanamiz
+  // Uses existing hasEnoughDataForAge for biological age
 
   /// How many real sensor days are available (0..minDaysForAge)
   int get ageDataDaysCollected {
@@ -233,7 +238,7 @@ class HealthDataProvider extends ChangeNotifier {
     final ageService = AgeCalculationService();
     final sleepSessions = monthlySleepSessions; // 33 kunlik uyqu sessiyalari
 
-    // ── 33-kunlik o'rtachalar (dailyHistory dan) ──────────────────────────
+    // ── 33-day averages (from dailyHistory) ──────────────────────────
     // Faqat WHOOP faktorlari: HRV, RHR, Recovery, Sleep, Strain, SpO2, RespRate
     final history = _dailyHistory;
 
@@ -315,7 +320,7 @@ class HealthDataProvider extends ChangeNotifier {
       }
     }
 
-    // Agar dailyHistory bo'sh bo'lsa — joriy sessiyadan fallback
+    // If dailyHistory is empty — fallback to current session
     avgHRV ??= _currentHRV;
     avgRestingHR ??= _userProfilee.restingHR > 0 ? _userProfilee.restingHR : null;
     avgRecoveryScore ??= _recoveryScore > 0 ? _recoveryScore : null;
@@ -402,7 +407,7 @@ class HealthDataProvider extends ChangeNotifier {
               avgHR: (meta['avgHR'] ?? 0).toInt(),
               restingHR: _userProfilee.restingHR,
               maxHR: _userProfilee.maxHR,
-              avgHRV: (meta['avgHRV'] ?? _userProfilee.baselineHRV).toDouble(),
+              avgHRV: (meta['avgHRV'] ?? 0.0).toDouble(), // No fake baseline
               steps: (meta['steps'] ?? 0).toInt(),
               distance: (meta['distance'] ?? 0.0).toDouble(),
               calories: (meta['calories'] ?? 0.0).toDouble(),
@@ -550,31 +555,43 @@ class HealthDataProvider extends ChangeNotifier {
   }
 
   void _updateCalculations() {
-    // Update HRV
+    // ── HRV: only from REAL bracelet RR intervals ──
     var hrv = _bleService.calculateHRV();
-    _currentHRV = hrv?.rmssd;
+    if (hrv != null && hrv.rmssd > 0) {
+      _currentHRV = hrv.rmssd;
+      _hasRealHRV = true;
+    }
+    // If no real HRV yet, keep _currentHRV as null (don't show fake data)
     
-    // Update Recovery score
-    _recoveryScore = _algorithmService.calculateRecoveryScore(
-      lastNightSleep: _lastSleepSession,
-    );
+    // ── Recovery: ONLY calculate when we have real HRV data ──
+    // WHOOP: Recovery is only shown after first sleep session
+    if (_hasRealHRV) {
+      _recoveryScore = _algorithmService.calculateRecoveryScore(
+        lastNightSleep: _lastSleepSession,
+      );
+    }
+    // Otherwise recovery stays at 0 — no fake data
     
-    // Update Strain score
+    // ── Strain: already returns 0 when no TRIMP accumulated ──
     _strainScore = _algorithmService.calculateStrainScore();
     
-    // Update Stress
-    _currentStress = _algorithmService.calculateStressLevel();
+    // ── Stress: only calculate when we have real HR data ──
+    if (_currentHR > 0) {
+      _currentStress = _algorithmService.calculateStressLevel();
+    }
     
-    // Update Activity
+    // ── Activity ──
     _currentActivity = _algorithmService.currentActivity;
     _activityDuration = _algorithmService.getActivityDuration();
     
-    // Update Calories
-    var calories = _algorithmService.calculateDailyCalories();
-    _todayCalories = calories.totalCalories;
+    // ── Calories: only active calories from HR, BMR only with real profile ──
+    var calories = _algorithmService.calculateDailyCalories(
+      includeBMR: _userProfileLoaded,
+    );
     _todayActiveCalories = calories.activeCalories;
+    _todayCalories = calories.totalCalories;
     
-    // Update Steps from BLE service
+    // ── Steps from BLE service ──
     _todaySteps = _bleService.todaySteps;
     _todayDistance = _bleService.todayDistance;
     _todayActiveMinutes = _algorithmService.todayActiveMinutes;
@@ -700,7 +717,7 @@ class HealthDataProvider extends ChangeNotifier {
       maxHR: _hrHistory.isNotEmpty 
           ? _hrHistory.map((r) => r.bpm).reduce((a, b) => a > b ? a : b)
           : 0,
-      avgHRV: _currentHRV ?? _userProfilee.baselineHRV,
+      avgHRV: _currentHRV ?? 0.0, // No fallback to default baseline
       steps: _todaySteps,
       distance: _todayDistance,
       calories: _todayCalories,
@@ -783,9 +800,10 @@ class HealthDataProvider extends ChangeNotifier {
 
   // ============== USER PROFILE ==============
 
-  /// Set user profile
+  /// Set user profile (marks profile as loaded — enables BMR calculation)
   void setUserProfilee(UserHealthProfilee profile) {
     _userProfilee = profile;
+    _userProfileLoaded = true;
     _algorithmService.setUserProfilee(profile);
     _updateCalculations();
     notifyListeners();
@@ -814,6 +832,7 @@ class HealthDataProvider extends ChangeNotifier {
       stepsGoal: stepsGoal ?? _userProfilee.stepsGoal,
       caloriesGoal: caloriesGoal ?? _userProfilee.caloriesGoal,
     );
+    _userProfileLoaded = true;
     _algorithmService.setUserProfilee(_userProfilee);
     _updateCalculations();
     notifyListeners();
@@ -927,8 +946,8 @@ class HealthDataProvider extends ChangeNotifier {
       // Update active calories (GPS-based, not cumulative with BLE)
       _todayActiveCalories = _gpsTrackingBaseCalories + estimatedCalories;
       
-      // Update total calories
-      _todayCalories = _userProfilee.bmr + _todayActiveCalories;
+      // Update total calories — only include BMR if user profile loaded
+      _todayCalories = (_userProfileLoaded ? _userProfilee.bmr : 0) + _todayActiveCalories;
       
       // Update strain based on GPS activity
       // Higher speed and distance = higher strain
@@ -955,6 +974,12 @@ class HealthDataProvider extends ChangeNotifier {
   // ============== CLEANUP ==============
 
   Future<void> _syncMetricsToBackend() async {
+    // Only sync when we have real sensor data (device connected and HR > 0)
+    if (!_isConnected || _currentHR <= 0) {
+      print('⏸️ Skipping sync — no real sensor data');
+      return;
+    }
+    
     try {
       // Save current vitals
       await _metricsService.saveMetrics(
@@ -970,20 +995,22 @@ class HealthDataProvider extends ChangeNotifier {
         activeMinutes: _todayActiveMinutes,
       );
       
-      // Save daily summary
-      await _metricsService.saveDailySummary(
-        recoveryScore: _recoveryScore,
-        strainScore: _strainScore,
-        sleepScore: _sleepScore,
-        steps: _todaySteps,
-        distance: _todayDistance,
-        calories: _todayCalories,
-        activeMinutes: _todayActiveMinutes,
-        avgHR: _currentHR.toDouble(),
-        avgHRV: _currentHRV,
-        avgTemperature: _currentTemperature,
-        avgStress: _currentStress.toDouble(),
-      );
+      // Save daily summary only if we have meaningful data
+      if (_recoveryScore > 0 || _strainScore > 0 || _todaySteps > 0) {
+        await _metricsService.saveDailySummary(
+          recoveryScore: _recoveryScore,
+          strainScore: _strainScore,
+          sleepScore: _sleepScore,
+          steps: _todaySteps,
+          distance: _todayDistance,
+          calories: _todayCalories,
+          activeMinutes: _todayActiveMinutes,
+          avgHR: _currentHR.toDouble(),
+          avgHRV: _currentHRV,
+          avgTemperature: _currentTemperature,
+          avgStress: _currentStress.toDouble(),
+        );
+      }
       
       print('✅ Metrics synced to backend');
     } catch (e) {

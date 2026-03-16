@@ -42,7 +42,7 @@ class _AgeScreenState extends State<AgeScreen>
   Future<void> _calculateAge() async {
     final provider = Provider.of<HealthDataProvider>(context, listen: false);
 
-    // Agar yetarli ma'lumot bo'lmasa, hisoblashga urinmaymiz
+    // Don't calculate if there isn't enough data
     if (!provider.hasEnoughDataForAge) {
       setState(() => _isCalculating = false);
       return;
@@ -193,7 +193,7 @@ class _AgeScreenState extends State<AgeScreen>
             ),
             const SizedBox(height: 10),
             Text(
-              'WHOOP kabi, biologik yoshni aniq hisoblash uchun\n$required kunlik real sensor ma\'lumoti kerak.',
+              'Like WHOOP, accurate biological age calculation\nrequires $required days of real sensor data.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,

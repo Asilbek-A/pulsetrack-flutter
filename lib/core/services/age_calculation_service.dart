@@ -3,7 +3,7 @@ import '../models/health_data.dart';
 
 /// Biological age calculation service — WHOOP-style
 /// Faqat WHOOP ishlatadigan faktorlar: HRV, RHR, Recovery, Sleep, Strain, SpO2, Respiratory Rate
-/// 33 kunlik o'rtacha real sensor ma'lumotlari asosida hisoblaydi.
+/// Calculates based on 33-day average of real sensor data.
 class AgeCalculationService {
   BiologicalAge? calculateBiologicalAge({
     required int chronologicalAge,
@@ -18,9 +18,9 @@ class AgeCalculationService {
     required List<SleepSession>? recentSleepSessions, // 33-kun uyqu sessiyalari
     required double? avgSpO2,           // 33-kun avg qon kislorodi (%)
     required double? avgRespiratoryRate, // 33-kun avg nafas tezligi (uyqudagi)
-    int daysOfData = 0,                 // haqiqiy yig'ilgan days soni
+    int daysOfData = 0,                 // actual collected days count
   }) {
-    // ── Minimum real sensor ma'lumoti tekshiruvi ─────────────────
+    // ── Minimum real sensor data check ─────────────────
     int realSources = 0;
     if ((currentHRV ?? avgHRV ?? 0) > 0) realSources++;
     if (recoveryScore != null && recoveryScore > 0) realSources++;
@@ -36,12 +36,12 @@ class AgeCalculationService {
 
     // ═══════════════════════════════════════════════════════════════
     // 1. HRV — eng muhim metrika (33-kunlik o'rtacha)
-    //    WHOOP: HRV baseline'dan og'ish ±2.5 yil ta'sir qiladi
+    //    WHOOP: HRV deviation from baseline affects ±2.5 years
     //    Ilmiy asos: high HRV = yaxshi vagal tonus = biologik yoshlik
     // ═══════════════════════════════════════════════════════════════
     final hrv = (currentHRV ?? avgHRV ?? 0);
     if (hrv > 0) {
-      // Agega qarab optimal HRV o'zgaradi:
+      // Optimal HRV changes based on age:
       // 20-yosh: ~65ms, 30-yosh: ~55ms, 40-yosh: ~45ms, 50-yosh: ~35ms
       final ageAdjustedOptimal = (80.0 - chronologicalAge * 0.5).clamp(25.0, 80.0);
       final ratio = hrv / ageAdjustedOptimal;
@@ -105,7 +105,7 @@ class AgeCalculationService {
 
     // ═══════════════════════════════════════════════════════════════
     // 4. Uyqu — 33-kunlik o'rtacha sessiyalar (WHOOP Sleep)
-    //    4a. Davomiyligi  4b. Sifati (efficiency)  4c. Restorative (Deep+REM)
+    //    4a. Duration  4b. Quality (efficiency)  4c. Restorative (Deep+REM)
     // ═══════════════════════════════════════════════════════════════
     if (recentSleepSessions != null && recentSleepSessions.isNotEmpty) {
       // 4a. Sleep Duration
@@ -170,8 +170,8 @@ class AgeCalculationService {
 
     // ═══════════════════════════════════════════════════════════════
     // 5. Strain score — 33-kunlik o'rtacha (WHOOP Strain)
-    //    Optimal strain: 8-14 (yetarli jismoniy faollik)
-    //    Juda low (<5) = harakatsizlik, Very high (>18) = haddan ortiq
+    //    Optimal strain: 8-14 (sufficient physical activity)
+    //    Very low (<5) = sedentary, Very high (>18) = overtraining
     // ═══════════════════════════════════════════════════════════════
     if (strainScore != null && strainScore > 0) {
       final double impact;
@@ -182,7 +182,7 @@ class AgeCalculationService {
       } else if (strainScore >= 5 && strainScore < 7) {
         impact = 0.3;  // Kam
       } else if (strainScore < 5) {
-        impact = 1.0;  // Juda kam — harakatsiz hayot
+        impact = 1.0;  // Very low — sedentary lifestyle
       } else {
         impact = 0.5;  // Very high — excessive strain
       }
@@ -193,7 +193,7 @@ class AgeCalculationService {
     }
 
     // ═══════════════════════════════════════════════════════════════
-    // 6. SpO2 — qon kislorodi to'yinganligi (WHOOP Health Monitor)
+    // 6. SpO2 — blood oxygen saturation (WHOOP Health Monitor)
     //    Normal: ≥95%, low: <93% = nafas/yurak muammosi belgisi
     // ═══════════════════════════════════════════════════════════════
     if (avgSpO2 != null && avgSpO2 > 0) {

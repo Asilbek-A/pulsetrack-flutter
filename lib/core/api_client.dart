@@ -17,15 +17,15 @@ class ApiClient {
       // Fallback to development defaults
       try {
         if (Platform.isAndroid || Platform.isIOS) {
-          // Production server URL
-          baseUrl = 'http://155.212.219.232/api';
+          // Production server URL (direct to backend port)
+          baseUrl = 'http://155.212.219.232:4000/api';
         } else {
-          // Web: use same server with /api prefix
-          baseUrl = 'http://155.212.219.232/api';
+          // Web: use same server
+          baseUrl = 'http://155.212.219.232:4000/api';
         }
       } catch (e) {
         // Web/Desktop fallback
-        baseUrl = 'http://155.212.219.232/api';
+        baseUrl = 'http://155.212.219.232:4000/api';
       }
     }
 
@@ -51,7 +51,7 @@ class ApiClient {
         },
         onError: (error, handler) {
           // 4xx xatolar endi to'liq frontendga uzatiladi (masalan login noto'g'ri parol)
-          // Faqat GET + 404 holatida silent fallback qilamiz (optional data uchun)
+          // Only silently fallback for GET + 404 (optional data)
           final status = error.response?.statusCode;
           if (status == 404 && error.requestOptions.method.toUpperCase() == 'GET') {
             handler.resolve(

@@ -58,11 +58,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } on DioException catch (e) {
       setState(() {
         _error = e.response?.data['message']?.toString() ??
-            'Ro\'yxatdan o\'tishda xatolik yuz berdi';
+            'Registration failed';
       });
     } catch (e) {
       setState(() {
-        _error = 'Kutilmagan xatolik: $e';
+        _error = 'Unexpected error: $e';
       });
     } finally {
       if (mounted) {

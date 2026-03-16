@@ -3,7 +3,8 @@ import '../api_client.dart';
 class HealthMetricsService {
   final ApiClient _apiClient = ApiClient.instance;
 
-  /// Save health metrics
+  /// Save health metrics batch to backend
+  /// Backend endpoint: POST /metrics/health/batch
   Future<void> saveMetrics({
     required int heartRate,
     double? hrv,
@@ -16,31 +17,28 @@ class HealthMetricsService {
     double? calories,
     int? activeMinutes,
   }) async {
+    // Only save if we have real data (heartRate > 0)
+    if (heartRate <= 0) return;
+    
     try {
-      await _apiClient.dio.post('/metrics', data: {
-        'metricType': 'vitals',
-        'timestamp': DateTime.now().toIso8601String(),
-        'value': heartRate.toDouble(),
-        'metadata': {
-          'heartRate': heartRate,
-          'hrv': hrv,
-          'spO2': spO2,
-          'temperature': temperature,
-          'respiratoryRate': respiratoryRate,
-          'stressLevel': stressLevel,
-          'steps': steps,
-          'distance': distance,
-          'calories': calories,
-          'activeMinutes': activeMinutes,
-        },
+      await _apiClient.dio.post('/metrics/health/batch', data: {
+        'items': [
+          {
+            'timestamp': DateTime.now().toIso8601String(),
+            'restingHR': heartRate,
+            'hrv': hrv,
+            'respRate': respiratoryRate,
+            'skinTempDiff': temperature,
+          },
+        ],
       });
+      print('✅ Metrics saved to backend');
     } catch (e) {
-      // Silent fail - backend may not be available
-      // Metrics are stored locally and will sync when backend is available
+      print('⚠️ Metrics save failed (backend may not be available): $e');
     }
   }
 
-  /// Save daily summary
+  /// Save daily summary — uses the same health/batch endpoint
   Future<void> saveDailySummary({
     required int recoveryScore,
     required double strainScore,
@@ -54,28 +52,24 @@ class HealthMetricsService {
     double? avgTemperature,
     double? avgStress,
   }) async {
+    // Only save if we have real metrics data
+    if (recoveryScore <= 0 && strainScore <= 0 && steps <= 0) return;
+    
     try {
-      await _apiClient.dio.post('/metrics', data: {
-        'metricType': 'daily_summary',
-        'timestamp': DateTime.now().toIso8601String(),
-        'value': recoveryScore.toDouble(),
-        'metadata': {
-          'recoveryScore': recoveryScore,
-          'strainScore': strainScore,
-          'sleepScore': sleepScore,
-          'steps': steps,
-          'distance': distance,
-          'calories': calories,
-          'activeMinutes': activeMinutes,
-          'avgHR': avgHR,
-          'avgHRV': avgHRV,
-          'avgTemperature': avgTemperature,
-          'avgStress': avgStress,
-        },
+      await _apiClient.dio.post('/metrics/health/batch', data: {
+        'items': [
+          {
+            'timestamp': DateTime.now().toIso8601String(),
+            'restingHR': avgHR?.toInt(),
+            'hrv': avgHRV,
+            'respRate': null,
+            'skinTempDiff': avgTemperature,
+          },
+        ],
       });
+      print('✅ Daily summary saved to backend');
     } catch (e) {
-      // Silent fail - backend may not be available
-      // Summary is stored locally and will sync when backend is available
+      print('⚠️ Daily summary save failed: $e');
     }
   }
 
@@ -95,32 +89,25 @@ class HealthMetricsService {
     int? respiratoryRate,
   }) async {
     try {
-      await _apiClient.dio.post('/metrics', data: {
-        'metricType': 'sleep_session',
-        'timestamp': bedTime.toIso8601String(),
-        'value': sleepScore.toDouble(),
-        'metadata': {
-          'bedTime': bedTime.toIso8601String(),
-          'wakeTime': wakeTime.toIso8601String(),
-          'sleepScore': sleepScore,
-          'efficiency': efficiency,
-          'totalSleepMinutes': totalSleep.inMinutes,
-          'awakeMinutes': awake.inMinutes,
-          'lightMinutes': light.inMinutes,
-          'deepMinutes': deep.inMinutes,
-          'remMinutes': rem.inMinutes,
-          'avgHR': avgHR,
-          'hrv': hrv,
-          'respiratoryRate': respiratoryRate,
-        },
+      await _apiClient.dio.post('/metrics/health/batch', data: {
+        'items': [
+          {
+            'timestamp': bedTime.toIso8601String(),
+            'restingHR': avgHR,
+            'hrv': hrv,
+            'respRate': respiratoryRate?.toDouble(),
+            'skinTempDiff': null,
+          },
+        ],
       });
+      print('✅ Sleep session saved to backend');
     } catch (e) {
-      // Silent fail - backend may not be available
-      // Sleep session is stored locally and will sync when backend is available
+      print('⚠️ Sleep session save failed: $e');
     }
   }
 
-  /// Get health metrics history
+  /// Get health metrics history from backend
+  /// Backend endpoint: GET /metrics/health
   Future<List<dynamic>> getMetrics({
     required String metricType,
     DateTime? startDate,
@@ -128,34 +115,31 @@ class HealthMetricsService {
     int limit = 30,
   }) async {
     try {
-      final response = await _apiClient.dio.get('/metrics', queryParameters: {
-        'metricType': metricType,
-        if (startDate != null) 'startDate': startDate.toIso8601String(),
-        if (endDate != null) 'endDate': endDate.toIso8601String(),
-        'limit': limit,
+      final response = await _apiClient.dio.get('/metrics/health', queryParameters: {
+        if (startDate != null) 'from': startDate.toIso8601String(),
+        if (endDate != null) 'to': endDate.toIso8601String(),
       });
 
-      return response.data as List<dynamic>;
+      return response.data as List<dynamic>? ?? [];
     } catch (e) {
-      // Silent fail - return empty list if backend unavailable
+      print('⚠️ Metrics fetch failed: $e');
       return [];
     }
   }
 
   /// Get daily summary for a specific date
+  /// Backend endpoint: GET /metrics/daily-summary
   Future<Map<String, dynamic>?> getDailySummary(DateTime date) async {
     try {
-      final dateStr = date.toIso8601String().split('T')[0]; // YYYY-MM-DD format
+      final dateStr = date.toIso8601String().split('T')[0];
       final response = await _apiClient.dio.get(
         '/metrics/daily-summary',
-        queryParameters: {
-          'date': dateStr,
-        },
+        queryParameters: {'date': dateStr},
       );
 
       return response.data as Map<String, dynamic>;
     } catch (e) {
-      // Silent fail - return null if backend unavailable
+      print('⚠️ Daily summary fetch failed: $e');
       return null;
     }
   }

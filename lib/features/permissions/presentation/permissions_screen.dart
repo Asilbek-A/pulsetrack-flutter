@@ -138,7 +138,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               
               // Title
               const Text(
-                'RUXSATLAR KERAK',
+                'PERMISSIONS REQUIRED',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -152,8 +152,8 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               // Description
               Text(
                 kIsWeb 
-                    ? 'Web versiyada Bluetooth va GPS cheklangan. Android APK yuklab oling!'
-                    : 'PulseTrack to\'liq ishlashi uchun quyidagi ruxsatlar kerak:',
+                    ? 'Bluetooth and GPS are limited on web. Please download the Android APK!'
+                    : 'PulseTrack needs the following permissions to work properly:',
                 style: TextStyle(
                   fontSize: 14,
                   color: Colors.grey.shade400,
@@ -178,7 +178,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Web\'da mock data ishlatiladi. Real test uchun Android APK kerak.',
+                          'Web uses limited data. For full testing use the Android APK.',
                           style: const TextStyle(color: Colors.orange, fontSize: 13),
                         ),
                       ),
@@ -202,7 +202,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               _PermissionItem(
                 icon: Icons.bluetooth,
                 title: 'Bluetooth',
-                description: 'Fitness braceletga ulanish uchun',
+                description: 'To connect to your fitness bracelet',
                 status: _permissionStatuses['bluetooth']!,
                 color: Colors.blue,
               ),
@@ -212,7 +212,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               _PermissionItem(
                 icon: Icons.notifications,
                 title: 'Notifications',
-                description: 'Muhim xabarlar uchun',
+                description: 'For important notifications',
                 status: _permissionStatuses['notification']!,
                 color: Colors.orange,
               ),
